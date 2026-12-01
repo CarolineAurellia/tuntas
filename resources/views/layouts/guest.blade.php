@@ -1,38 +1,14 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>{{ $title ?? 'Tuntas - Semarang Bebas Sampah' }}</title>
-
-    <!-- Font Gabarito & Hanken Grotesk -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700&family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
-
-    <!-- Bootstrap 5.3 -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-
-    <!-- Ikon Phosphor -->
-    <script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
-
-    <!-- Gaya Tuntas: HARUS setelah Bootstrap -->
-    <link href="{{ asset('css/tuntas.css') }}" rel="stylesheet">
+    @include('partials.head', ['title' => $title ?? 'Tuntas - Semarang Bebas Sampah'])
 </head>
 <body class="d-flex flex-column min-vh-100">
     <!-- Navbar Pengunjung Responsif -->
     <nav class="navbar navbar-expand-lg bg-white sticky-top border-bottom" style="border-color: var(--tn-line) !important; z-index: 1040;">
         <div class="container py-1">
             <!-- Brand Logo -->
-            <a class="navbar-brand d-flex align-items-center gap-2" href="/">
-                <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 38px; height: 38px; background-color: var(--tn-mint); color: var(--tn-primary);">
-                    <i class="ph-bold ph-leaf" style="font-size: 1.35rem;"></i>
-                </div>
-                <div>
-                    <span class="h3 mb-0 d-block" style="color: var(--tn-primary); line-height: 1;">Tuntas</span>
-                    <span class="text-caption text-secondary d-none d-sm-block">Semarang Bersih</span>
-                </div>
-            </a>
+            <x-logo href="/" class="navbar-brand" />
 
             <!-- Tombol Hamburger Mobile -->
             <button class="navbar-toggler border-0 p-2" type="button" data-bs-toggle="collapse" data-bs-target="#navbarGuestMenu" aria-controls="navbarGuestMenu" aria-expanded="false" aria-label="Toggle navigasi">
@@ -93,12 +69,7 @@
         <div class="container">
             <div class="row g-4 justify-content-between align-items-center">
                 <div class="col-12 col-md-5">
-                    <div class="d-flex align-items-center gap-2 mb-2">
-                        <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; background-color: var(--tn-mint); color: var(--tn-primary);">
-                            <i class="ph-bold ph-leaf" style="font-size: 1.15rem;"></i>
-                        </div>
-                        <span class="h4 mb-0" style="color: var(--tn-primary);">Tuntas</span>
-                    </div>
+                    <x-logo class="mb-2" />
                     <p class="text-secondary small mb-0">Platform pelaporan dan pengelolaan sampah terintegrasi berbasis AI & partisipasi warga Kota Semarang.</p>
                 </div>
                 <div class="col-12 col-md-6 text-md-end">
@@ -106,8 +77,7 @@
                         <a href="/tentang" class="text-secondary text-decoration-none">Tentang Kami</a>
                         <a href="/peta" class="text-secondary text-decoration-none">Peta Sebaran</a>
                         <a href="/statistik" class="text-secondary text-decoration-none">Statistik Publik</a>
-                        <a href="/peringkat" class="text-secondary text-decoration-none">Leaderboard</a>
-                        <a href="/styleguide" class="text-secondary text-decoration-none">Design System</a>
+                        <a href="/peringkat" class="text-secondary text-decoration-none">Peringkat</a>
                     </div>
                     <div class="text-caption text-secondary">
                         © {{ date('Y') }} Tuntas • Semarang Bersih & Berkelanjutan

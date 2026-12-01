@@ -1,7 +1,7 @@
 <!-- Navigasi Bawah Petugas (HP) -->
 <nav class="bottom-nav">
-    <a href="/petugas" class="{{ request()->is('petugas') ? 'active' : '' }}">
-        <i class="{{ request()->is('petugas') ? 'ph-fill' : 'ph' }} ph-squares-four"></i>
+    <a href="{{ route('petugas.ringkasan') }}" class="{{ request()->is('petugas', 'petugas/ringkasan*') ? 'active' : '' }}">
+        <i class="{{ request()->is('petugas', 'petugas/ringkasan*') ? 'ph-fill' : 'ph' }} ph-squares-four"></i>
         <span>Ringkasan</span>
     </a>
     <a href="/petugas/laporan" class="{{ request()->is('petugas/laporan*') ? 'active' : '' }}">

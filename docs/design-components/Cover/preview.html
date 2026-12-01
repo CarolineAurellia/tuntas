@@ -1,0 +1,54 @@
+<!-- @dsCard height=288 -->
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Tuntas</title>
+<style>
+  html, body { margin:0; height:100%; }
+  body { background:var(--page); color:var(--ink); font-family:var(--font-body); overflow:hidden; }
+  .cover { position:relative; height:288px; overflow:hidden; }
+  .art { position:absolute; top:0; left:480px; width:480px; height:288px; overflow:hidden; }
+  .art svg { display:block; width:480px; height:288px; }
+  .primary { fill:var(--primary); }
+  .mint { fill:var(--mint); }
+  .accent { fill:var(--accent); }
+  .butter { fill:var(--butter); }
+  .lg { rx:var(--radius-card-lg); }
+  .words { position:absolute; left:var(--space-5); bottom:var(--space-5); max-width:440px; }
+  .name { margin:0; font-family:var(--font-heading); font-weight:700; font-size:112px; line-height:.9; letter-spacing:-.02em; color:var(--ink); }
+  .tag { margin:var(--space-2) 0 0 4px; font-size:14px; line-height:20px; color:var(--ink-secondary); }
+</style>
+</head>
+<body>
+<div class="cover">
+<div class="art" aria-hidden="true">
+<svg viewBox="0 0 480 288" width="480" height="288">
+<!--
+  blocks      primary 168x264 slab bleeding off the top (identity, largest) · mint 176x168 · accent disc r56 (the lapor button) · butter pill 112x32 (tier, small) — about a third of 960x288
+  arrangement one tall primary slab with satellites, bottoms on one line space-5 above the edge, space-3 gutters
+  pattern     pills, from "sudut bulat besar, ramah": 16-tall accent pills cut into the slab at a space-4 pitch, primary pills resting on the mint block
+  scales      gutters space-3; pitch space-4; corners radius-card-lg; pills and disc radius-pill (half the short side)
+-->
+<rect class="primary lg" x="16" y="-24" width="168" height="264" rx="24"/>
+<rect class="mint lg" x="200" y="72" width="176" height="168" rx="24"/>
+<circle class="accent" cx="420" cy="88" r="56"/>
+<rect class="butter" x="200" y="24" width="112" height="32" rx="16"/>
+<rect class="accent" x="40" y="136" width="72" height="16" rx="8"/>
+<rect class="accent" x="40" y="160" width="112" height="16" rx="8"/>
+<rect class="accent" x="40" y="184" width="48" height="16" rx="8"/>
+<rect class="accent" x="96" y="184" width="56" height="16" rx="8"/>
+<rect class="accent" x="40" y="208" width="88" height="16" rx="8"/>
+<rect class="primary" x="224" y="184" width="64" height="16" rx="8"/>
+<rect class="primary" x="296" y="184" width="56" height="16" rx="8"/>
+<rect class="primary" x="224" y="208" width="104" height="16" rx="8"/>
+<rect class="primary" x="392" y="208" width="72" height="32" rx="16"/>
+</svg>
+</div>
+<div class="words">
+<h1 class="name">Tuntas</h1>
+<p class="tag">Jepret, lapor, beres. Design system web Tuntas.</p>
+</div>
+</div>
+</body>
+</html>

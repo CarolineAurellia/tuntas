@@ -11,6 +11,21 @@ Tuntas terasa hangat, bulat, dan santai, seperti teman yang mengajak menjaga kot
 - **Halaman warga** memakai gaya ramah penuh: sudut bulat besar, lime untuk aksi penting, poin dan tier ditonjolkan.
 - **Dashboard petugas** memakai warna, font, dan sudut yang sama, tetapi lebih tenang: lebih padat, sedikit warna mencolok, poin tidak ditonjolkan.
 
+## Logo
+
+Logo Tuntas adalah **tong sampah dengan tutup sedikit terangkat dan centang lime di badannya**: sampah yang dilaporkan warga sudah beres ditangani. Tutup yang terangkat membuatnya terasa hidup, sesuai kepribadian ramah. File ada di grup aset **Logo**.
+
+| File | Dipakai di |
+| --- | --- |
+| `tuntas-logo-mark.svg` | Latar terang (`page`, `surface`, `mint`): header HP, sidebar desktop, halaman masuk, navbar pengunjung |
+| `tuntas-logo-mark-di-hijau.svg` | Latar `primary`: kartu poin, banner hijau, layar pembuka |
+| `tuntas-favicon.svg` | Favicon di tab browser; versi lebih tebal untuk ukuran 32px ke bawah |
+
+- **Tulisan "tuntas"** selalu huruf kecil, Gabarito 700, `letter-spacing: -0.02em`. Warnanya `primary` di latar terang dan putih di latar `primary`. Ditulis sebagai teks HTML (class `tuntas-wordmark`), bukan gambar.
+- **Susunan:** simbol di kiri, tulisan di kanan, jarak 8px. Simbol 32px + tulisan 24px di header dan sidebar; simbol 64px + tulisan 44px di halaman masuk.
+- **Ukuran minimum** simbol 24px. Di bawah itu pakai `tuntas-favicon.svg`.
+- **Jangan** mengganti warnanya, memutar atau memiringkan simbol, memberi bayangan, atau menaruh simbol hijau di atas latar lime.
+
 ## Gaya bahasa
 
 Pakai "kamu", kalimat pendek, dan nada santai yang tetap sopan. Tombol diawali kata kerja.
