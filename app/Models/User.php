@@ -1,0 +1,80 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+
+#[Fillable([
+    'name',
+    'username',
+    'email',
+    'password',
+    'role',
+    'nik_encrypted',
+    'nik_hash',
+    'birth_date',
+    'gender',
+    'avatar',
+    'points',
+    'lifetime_points',
+    'tier',
+    'verification_level',
+    'is_volunteer',
+    'volunteer_accuracy',
+    'show_public_profile',
+])]
+#[Hidden(['password', 'remember_token', 'nik_encrypted', 'nik_hash'])]
+class User extends Authenticatable
+{
+    /** @use HasFactory<UserFactory> */
+    use HasFactory, Notifiable;
+
+    /**
+     * Tipe data bawaan atribut (casting).
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'email_verified_at' => 'datetime',
+            'birth_date' => 'date',
+            'password' => 'hashed',
+            'points' => 'integer',
+            'lifetime_points' => 'integer',
+            'tier' => 'integer',
+            'is_volunteer' => 'boolean',
+            'show_public_profile' => 'boolean',
+            'volunteer_accuracy' => 'decimal:2',
+        ];
+    }
+
+    /**
+     * Cek apakah pengguna memiliki peran tertentu.
+     */
+    public function hasRole(string $role): bool
+    {
+        return $this->role === $role;
+    }
+
+    /**
+     * Cek apakah pengguna adalah petugas.
+     */
+    public function isPetugas(): bool
+    {
+        return $this->role === 'petugas';
+    }
+
+    /**
+     * Cek apakah pengguna adalah warga.
+     */
+    public function isWarga(): bool
+    {
+        return $this->role === 'warga';
+    }
+}
