@@ -266,3 +266,53 @@ body.has-bottom-nav { padding-bottom: calc(84px + env(safe-area-inset-bottom)); 
 .row-list > * + * { border-top: 1px solid var(--tn-line); }
 .row-link { display: flex; align-items: center; gap: 1rem; padding: 1rem 1.25rem; color: var(--tn-ink); text-decoration: none; }
 .row-link:hover { background: var(--tn-page); color: var(--tn-ink); }
+
+/* ===== Landing page (referensi Stitch, versi Bootstrap) ===== */
+.navbar-brand-dark { background: var(--tn-primary); }
+.navbar-brand-dark .nav-link { color: #FFFFFF; font-weight: 600; border-radius: 50rem; padding: .625rem 1rem !important; }
+.navbar-brand-dark .nav-link:hover, .navbar-brand-dark .nav-link.active { background: rgba(255, 255, 255, .1); color: #FFFFFF; }
+.navbar-brand-dark .navbar-toggler i { color: #FFFFFF; }
+
+.eyebrow { font-size: .75rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--tn-primary); }
+.pill-on-dark {
+  display: inline-flex; align-items: center; gap: .375rem; padding: .375rem .875rem; border-radius: 50rem;
+  background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .2);
+  color: var(--tn-accent); font-size: .8125rem; font-weight: 600;
+}
+
+/* Mockup HP di hero, dibuat dari HTML (tanpa gambar) */
+.phone-mockup {
+  width: 100%; max-width: 300px; margin-inline: auto;
+  border: 10px solid #04332C; border-radius: 2.5rem; background: var(--tn-page);
+  padding: 1rem .875rem 1.25rem; color: var(--tn-ink);
+}
+.phone-mockup .notch { width: 5rem; height: .375rem; border-radius: 50rem; background: #04332C; margin: 0 auto .875rem; }
+
+/* Langkah cara kerja: garis putus-putus bergelombang di desktop */
+.steps { position: relative; }
+.steps-connector { position: absolute; top: 2rem; left: 0; width: 100%; height: 6rem; color: var(--tn-line-strong); pointer-events: none; }
+.step-icon {
+  width: 4rem; height: 4rem; border-radius: 50%; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--tn-mint); color: var(--tn-primary); font-size: 1.75rem;
+  border: 4px solid var(--tn-page); position: relative; z-index: 1;
+}
+.step-icon.is-final { background: var(--tn-primary); color: var(--tn-accent); }
+.step-index { font-family: "Gabarito", system-ui, sans-serif; font-weight: 700; font-size: 1.5rem; color: var(--tn-primary); }
+
+/* Peta cuplikan */
+.map-preview { height: 22rem; border-radius: 1.5rem; overflow: hidden; border: 1px solid var(--tn-line); background: #FFFFFF; }
+@media (min-width: 992px) { .map-preview { height: 26rem; } }
+.map-pin { white-space: nowrap; box-shadow: 0 2px 8px rgba(16, 35, 30, .15); }
+
+/* Kartu fitur dengan panel ikon yang naik ke atas */
+.feature-card { background: #FFFFFF; border: 1px solid var(--tn-line); border-radius: 1rem; padding: 0 1.25rem 1.5rem; text-align: center; height: 100%; display: flex; flex-direction: column; }
+.feature-media {
+  margin-top: -2rem; height: 9rem; border-radius: .75rem; border: 1px solid var(--tn-line);
+  background: var(--tn-mint); color: var(--tn-primary);
+  display: flex; align-items: center; justify-content: center; font-size: 3.5rem; margin-bottom: 1.25rem;
+}
+.feature-media.is-dark { background: var(--tn-primary); color: var(--tn-accent); }
+@media (min-width: 992px) { .bg-brand .border-lg-end { border-right: 1px solid rgba(255, 255, 255, .15); } }
+/* g-5 (48px) lebih lebar dari padding container di HP -> halaman bisa geser ke samping. Batasi di layar kecil. */
+@media (max-width: 991.98px) { .row.g-5 { --bs-gutter-x: 2.5rem; } }
