@@ -25,7 +25,7 @@
 @endphp
 
 @section('content')
-    <div class="container py-4" style="max-width: 1040px;">
+    <div class="app-content">
         {{-- Judul --}}
         <div class="d-flex align-items-center gap-2 mb-3">
             <a href="{{ url()->previous() }}" class="btn btn-link p-0 text-secondary" style="min-height: 44px; min-width: 44px;" aria-label="Kembali">
@@ -108,7 +108,7 @@
     {{-- Tombol dukung menempel di bawah, hanya untuk laporan orang lain --}}
     @unless ($isOwnReport)
         <div class="action-bar">
-            <div class="container p-0 d-flex align-items-center gap-3" style="max-width: 1040px;">
+            <div class="d-flex align-items-center gap-3" style="max-width: 1144px;">
                 <div class="small text-secondary flex-grow-1">{{ $report['supports'] }} warga mendukung laporan ini</div>
                 {{-- Penyimpanan dukungan (POST) dibuat menyusul --}}
                 <button type="button" class="btn btn-primary">

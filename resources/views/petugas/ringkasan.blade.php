@@ -35,7 +35,7 @@
 @endphp
 
 @section('content')
-    <div class="container py-4" style="max-width: 1140px;">
+    <div class="app-content">
         {{-- Judul --}}
         <div class="mb-4">
             <h1 class="mb-1">Ringkasan</h1>

@@ -25,7 +25,7 @@
                         <a class="nav-link px-3 {{ request()->is('tentang*') ? 'active fw-semibold' : '' }}" style="{{ request()->is('tentang*') ? 'color: var(--tn-primary);' : '' }}" href="/tentang">Tentang</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link px-3 {{ request()->is('peta*') ? 'active fw-semibold' : '' }}" style="{{ request()->is('peta*') ? 'color: var(--tn-primary);' : '' }}" href="/peta">Peta Publik</a>
+                        <a class="nav-link px-3 {{ request()->is('peta*') ? 'active fw-semibold' : '' }}" style="{{ request()->is('peta*') ? 'color: var(--tn-primary);' : '' }}" href="/peta">Peta</a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link px-3 {{ request()->is('statistik*') ? 'active fw-semibold' : '' }}" style="{{ request()->is('statistik*') ? 'color: var(--tn-primary);' : '' }}" href="/statistik">Statistik</a>
@@ -50,7 +50,7 @@
                     @else
                         <a href="/login" class="btn btn-outline-primary btn-sm px-3">Masuk</a>
                         <a href="/register" class="btn btn-accent btn-sm px-3">
-                            <i class="ph-bold ph-sparkle"></i>Daftar
+                            <i class="ph-bold ph-user-plus"></i>Daftar
                         </a>
                     @endauth
                 </div>
@@ -70,7 +70,7 @@
             <div class="row g-4 justify-content-between align-items-center">
                 <div class="col-12 col-md-5">
                     <x-logo class="mb-2" />
-                    <p class="text-secondary small mb-0">Platform pelaporan dan pengelolaan sampah terintegrasi berbasis AI & partisipasi warga Kota Semarang.</p>
+                    <p class="text-secondary small mb-0">Lapor sampah di ruang publik Kota Semarang, pantau sampai tuntas.</p>
                 </div>
                 <div class="col-12 col-md-6 text-md-end">
                     <div class="d-flex flex-wrap gap-3 justify-content-md-end mb-2 small">
@@ -80,7 +80,7 @@
                         <a href="/peringkat" class="text-secondary text-decoration-none">Peringkat</a>
                     </div>
                     <div class="text-caption text-secondary">
-                        © {{ date('Y') }} Tuntas • Semarang Bersih & Berkelanjutan
+                        © {{ date('Y') }} Tuntas
                     </div>
                 </div>
             </div>
