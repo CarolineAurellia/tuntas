@@ -77,4 +77,32 @@ class User extends Authenticatable
     {
         return $this->role === 'warga';
     }
+
+    /**
+     * Gelar sesuai tier (PRD bagian 5).
+     */
+    public function tierTitle(): string
+    {
+        return match ((int) $this->tier) {
+            2 => 'Pelapor Aktif',
+            3 => 'Penjaga Lingkungan',
+            4 => 'Relawan Tuntas',
+            default => 'Warga Peduli',
+        };
+    }
+
+    /**
+     * Ambang total poin untuk tier berikutnya, null jika sudah tier tertinggi.
+     *
+     * @return array{title: string, points: int}|null
+     */
+    public function nextTier(): ?array
+    {
+        return match ((int) $this->tier) {
+            1 => ['title' => 'Pelapor Aktif', 'points' => 50],
+            2 => ['title' => 'Penjaga Lingkungan', 'points' => 150],
+            3 => ['title' => 'Relawan Tuntas', 'points' => 300],
+            default => null,
+        };
+    }
 }

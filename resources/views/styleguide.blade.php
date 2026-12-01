@@ -144,7 +144,7 @@
         
         <div class="row">
             <div class="col-12 col-md-7 col-lg-6">
-                <x-points-card :points="350" tier="Penjaga Lingkungan" name="Siti Rahmawati" />
+                <x-points-card :points="180" tier="Penjaga Lingkungan" :lifetime-points="220" :next-tier="['title' => 'Relawan Tuntas', 'points' => 300]" />
             </div>
         </div>
     </section>

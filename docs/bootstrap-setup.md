@@ -9,6 +9,9 @@ Tempel di `resources/views/layouts/app.blade.php`, di dalam `<head>`:
 ```html
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 
+<!-- Favicon (file dari grup aset Logo, simpan di public/images/) -->
+<link rel="icon" type="image/svg+xml" href="{{ asset('images/tuntas-favicon.svg') }}">
+
 <!-- Font -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -92,6 +95,15 @@ h3, .h3 { font-size: 1rem; line-height: 1.375; }
 }
 .small, small { font-size: .875rem; }
 .text-caption { font-size: .75rem; }
+
+/* ===== Logo ===== */
+.tuntas-logo { display: inline-flex; align-items: center; gap: .5rem; text-decoration: none; }
+.tuntas-wordmark {
+  font-family: "Gabarito", system-ui, sans-serif;
+  font-weight: 700; font-size: 1.5rem; line-height: 1;
+  letter-spacing: -0.02em; color: #064E44;
+}
+.tuntas-logo.on-primary .tuntas-wordmark { color: #FFFFFF; }
 
 /* ===== Tombol ===== */
 .btn {
@@ -216,6 +228,21 @@ body.has-bottom-nav { padding-bottom: calc(84px + env(safe-area-inset-bottom)); 
 
 ## 3. Contoh pakai di Blade
 
+Logo (simpan ketiga file dari grup aset Logo di `public/images/`):
+
+```html
+<a href="{{ url('/') }}" class="tuntas-logo">
+  <img src="{{ asset('images/tuntas-logo-mark.svg') }}" width="32" height="32" alt="">
+  <span class="tuntas-wordmark">tuntas</span>
+</a>
+
+<!-- Di atas latar hijau tua (primary) -->
+<div class="tuntas-logo on-primary">
+  <img src="{{ asset('images/tuntas-logo-mark-di-hijau.svg') }}" width="32" height="32" alt="">
+  <span class="tuntas-wordmark">tuntas</span>
+</div>
+```
+
 Tombol:
 
 ```html
@@ -249,9 +276,11 @@ Navigasi bawah warga (tambahkan class `has-bottom-nav` di `<body>`):
   <a href="/" class="{{ request()->is('/') ? 'active' : '' }}"><i class="{{ request()->is('/') ? 'ph-fill' : 'ph' }} ph-house"></i>Beranda</a>
   <a href="/peta"><i class="ph ph-map-trifold"></i>Peta</a>
   <a href="/lapor" class="fab" aria-label="Lapor"><i class="ph-bold ph-camera"></i></a>
-  <a href="/laporanku"><i class="ph ph-clipboard-text"></i>Laporanku</a>
-  <a href="/poin"><i class="ph ph-coins"></i>Poin</a>
+  <a href="/laporanku"><i class="ph ph-list-bullets"></i>Laporanku</a>
+  <a href="/poin"><i class="ph ph-gift"></i>Poin</a>
 </nav>
 ```
 
-Menu sesuai peran: buat satu file menu, lalu tampilkan isinya berdasarkan peran pengguna, misalnya `@if(auth()->user()->role === 'petugas') ... @else ... @endif`. Menu "Saring laporan" hanya muncul jika pengguna adalah relawan (target tambahan, belum dibuat di MVP).
+Profil dibuka lewat avatar di kanan atas, dan Peringkat dibuka dari tab di halaman Poin serta kartu di Beranda.
+
+Menu sesuai peran: buat satu file menu, lalu tampilkan isinya berdasarkan peran pengguna, misalnya `@if(auth()->user()->role === 'petugas') ... @else ... @endif`. Menu "Saring laporan" hanya muncul jika pengguna adalah relawan.

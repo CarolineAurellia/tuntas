@@ -7,6 +7,7 @@
             
             <!-- Judul Halaman -->
             <div class="text-center mb-4">
+                <x-logo size="lg" class="mb-3" />
                 <h1 class="h1 mb-2">Masuk ke Tuntas</h1>
                 <p class="text-secondary mb-0">Masuk untuk melapor sampah dan mengumpulkan Eco Points.</p>
             </div>
@@ -95,14 +96,13 @@
                 <div class="bg-white p-2 p-md-3 rounded-3 border mb-2 d-flex align-items-center justify-content-between gap-2" style="border-color: var(--tn-line) !important;">
                     <div class="overflow-hidden">
                         <div class="d-flex align-items-center gap-1 mb-1">
-                            <span class="badge-status status-tuntas py-0 px-2" style="font-size: 0.7rem;">Warga (Tier 1)</span>
+                            <span class="badge-status status-tuntas py-0 px-2">Warga (Tier 1)</span>
                             <span class="small fw-semibold text-truncate">Budi Santoso</span>
                         </div>
                         <div class="text-caption text-secondary text-truncate">warga@tuntas.test • 25 poin</div>
                     </div>
                     <button type="button" 
-                            class="btn btn-outline-primary btn-sm py-1 px-3 flex-shrink-0" 
-                            style="min-height: 38px; font-size: 0.8125rem;"
+                            class="btn btn-outline-primary btn-sm px-3 flex-shrink-0" 
                             onclick="isiAkun('warga@tuntas.test', 'password')">
                         Pilih
                     </button>
@@ -112,14 +112,13 @@
                 <div class="bg-white p-2 p-md-3 rounded-3 border mb-2 d-flex align-items-center justify-content-between gap-2" style="border-color: var(--tn-line) !important;">
                     <div class="overflow-hidden">
                         <div class="d-flex align-items-center gap-1 mb-1">
-                            <span class="badge-status badge-butter py-0 px-2" style="font-size: 0.7rem;">Warga (Tier 3)</span>
+                            <span class="badge-status badge-butter py-0 px-2">Warga (Tier 3)</span>
                             <span class="small fw-semibold text-truncate">Siti Rahmawati</span>
                         </div>
                         <div class="text-caption text-secondary text-truncate">siti@tuntas.test • 180 poin</div>
                     </div>
                     <button type="button" 
-                            class="btn btn-outline-primary btn-sm py-1 px-3 flex-shrink-0" 
-                            style="min-height: 38px; font-size: 0.8125rem;"
+                            class="btn btn-outline-primary btn-sm px-3 flex-shrink-0" 
                             onclick="isiAkun('siti@tuntas.test', 'password')">
                         Pilih
                     </button>
@@ -129,14 +128,13 @@
                 <div class="bg-white p-2 p-md-3 rounded-3 border mb-2 d-flex align-items-center justify-content-between gap-2" style="border-color: var(--tn-line) !important;">
                     <div class="overflow-hidden">
                         <div class="d-flex align-items-center gap-1 mb-1">
-                            <span class="badge-status status-diverifikasi py-0 px-2" style="font-size: 0.7rem;">Petugas</span>
+                            <span class="badge-status status-diverifikasi py-0 px-2">Petugas</span>
                             <span class="small fw-semibold text-truncate">Hendra Setiawan</span>
                         </div>
                         <div class="text-caption text-secondary text-truncate">petugas@tuntas.test • Petugas Lapangan</div>
                     </div>
                     <button type="button" 
-                            class="btn btn-outline-primary btn-sm py-1 px-3 flex-shrink-0" 
-                            style="min-height: 38px; font-size: 0.8125rem;"
+                            class="btn btn-outline-primary btn-sm px-3 flex-shrink-0" 
                             onclick="isiAkun('petugas@tuntas.test', 'password')">
                         Pilih
                     </button>
@@ -146,14 +144,13 @@
                 <div class="bg-white p-2 p-md-3 rounded-3 border d-flex align-items-center justify-content-between gap-2" style="border-color: var(--tn-line) !important;">
                     <div class="overflow-hidden">
                         <div class="d-flex align-items-center gap-1 mb-1">
-                            <span class="badge-status badge-butter py-0 px-2" style="font-size: 0.7rem;">Relawan (Tier 4)</span>
+                            <span class="badge-status badge-butter py-0 px-2">Relawan (Tier 4)</span>
                             <span class="small fw-semibold text-truncate">Dewi Lestari</span>
                         </div>
                         <div class="text-caption text-secondary text-truncate">relawan@tuntas.test • Saring Laporan</div>
                     </div>
                     <button type="button" 
-                            class="btn btn-outline-primary btn-sm py-1 px-3 flex-shrink-0" 
-                            style="min-height: 38px; font-size: 0.8125rem;"
+                            class="btn btn-outline-primary btn-sm px-3 flex-shrink-0" 
                             onclick="isiAkun('relawan@tuntas.test', 'password')">
                         Pilih
                     </button>

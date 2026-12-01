@@ -1,7 +1,7 @@
 <!-- Navigasi Bawah Warga (HP) -->
 <nav class="bottom-nav">
-    <a href="/" class="{{ request()->is('/') ? 'active' : '' }}">
-        <i class="{{ request()->is('/') ? 'ph-fill' : 'ph' }} ph-house"></i>
+    <a href="{{ route('warga.beranda') }}" class="{{ request()->is('beranda') ? 'active' : '' }}">
+        <i class="{{ request()->is('beranda') ? 'ph-fill' : 'ph' }} ph-house"></i>
         <span>Beranda</span>
     </a>
     <a href="/peta" class="{{ request()->is('peta*') ? 'active' : '' }}">
