@@ -9,7 +9,7 @@
     // "Perlu perhatian" = laporan yang statusnya baru berubah dan belum dilihat.
     $needsAttention = [
         ['code' => 'TN-20261130-0011', 'title' => 'Tempat sampah umum rusak', 'status' => 'tuntas', 'message' => 'Sudah beres. Cek foto buktinya, +5 poin masuk.'],
-        ['code' => 'TN-20261129-0004', 'title' => 'Sampah di saluran air', 'status' => 'ditolak', 'message' => 'Ditolak: foto kurang jelas. Lihat alasannya.'],
+        ['code' => 'TN-20261129-0004', 'title' => 'Sampah di saluran air', 'status' => 'ditolak', 'message' => 'Foto kurang jelas. Lihat alasannya.'],
     ];
 
     $latestReports = [
@@ -18,98 +18,112 @@
         ['code' => 'TN-20261130-0011', 'title' => 'Tempat sampah umum rusak', 'location' => 'Taman Indonesia Kaya, Candisari', 'time' => '3 hari lalu', 'status' => 'tuntas'],
     ];
 
-    $monthlyRank = 12;
+    $leaderboard = [
+        ['username' => 'sitirahma', 'title' => 'Penjaga Lingkungan', 'done' => 14],
+        ['username' => 'dewi_relawan', 'title' => 'Relawan Tuntas', 'done' => 11],
+        ['username' => 'arif.tmb', 'title' => 'Pelapor Aktif', 'done' => 9],
+    ];
+
+    $statusIcons = ['tuntas' => 'ph-check-circle', 'ditolak' => 'ph-x-circle', 'diproses' => 'ph-truck', 'diverifikasi' => 'ph-shield-check', 'menunggu' => 'ph-clock'];
 @endphp
 
 @section('content')
-    <div class="container py-4" style="max-width: 760px;">
-        {{-- 1. Sapaan + strip poin ringkas --}}
-        <section class="mb-3">
-            <h1 class="mb-2">Halo, {{ $user->username ?? $user->name }}</h1>
-            <a href="/poin" class="card rounded-4 text-decoration-none">
-                <div class="card-body p-3">
-                    <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
-                        <span class="badge-status badge-butter"><i class="ph-bold ph-medal"></i>{{ $user->tierTitle() }}</span>
-                        <span class="fw-semibold" style="color: var(--tn-ink);">
-                            {{ number_format($user->points ?? 0, 0, ',', '.') }} poin
-                        </span>
-                    </div>
-                    @if ($nextTier)
-                        <div class="progress mb-1" role="progressbar" aria-label="Progres tier" aria-valuenow="{{ $progress }}" aria-valuemin="0" aria-valuemax="100" style="height: .375rem;">
-                            <div class="progress-bar" style="width: {{ $progress }}%"></div>
-                        </div>
-                        <div class="text-caption text-secondary">
-                            {{ $nextTier['points'] - ($user->lifetime_points ?? 0) }} poin lagi menuju {{ $nextTier['title'] }}
-                        </div>
-                    @endif
-                </div>
-            </a>
-        </section>
+    <div class="app-content">
+        {{-- Sapaan --}}
+        <div class="mb-4">
+            <p class="text-secondary mb-1">{{ now()->locale('id')->translatedFormat('l, j F') }}</p>
+            <h1 class="mb-0">Halo, {{ $user->username ?? $user->name }}</h1>
+        </div>
 
-        {{-- 2. Aksi utama: lapor --}}
-        <section class="mb-4">
-            <a href="{{ route('warga.lapor') }}" class="btn btn-accent w-100 py-3" style="font-size: 1.125rem;">
-                <i class="ph-bold ph-camera"></i>Lapor sekarang
-            </a>
-        </section>
-
-        {{-- 3. Perlu perhatianmu: status laporan yang baru berubah --}}
-        @if (count($needsAttention) > 0)
-            <section class="mb-4">
-                <h2 class="mb-2">Perlu perhatianmu</h2>
-                <div class="card rounded-4">
-                    <ul class="list-group list-group-flush">
-                        @foreach ($needsAttention as $item)
-                            <li class="list-group-item p-0">
-                                <a href="{{ route('warga.laporan.show', $item['code']) }}" class="d-flex align-items-center gap-3 p-3 text-decoration-none" style="color: var(--tn-ink);">
-                                    <div class="flex-grow-1">
-                                        <div class="d-flex align-items-center gap-2 mb-1">
-                                            <x-status-badge :status="$item['status']" />
-                                            <span class="fw-semibold small">{{ $item['title'] }}</span>
-                                        </div>
-                                        <div class="small text-secondary">{{ $item['message'] }}</div>
+        <div class="row g-4">
+            {{-- Kolom utama --}}
+            <div class="col-lg-8 d-flex flex-column gap-4">
+                {{-- HP: strip poin + tombol lapor. Desktop: poin ada di kolom samping, lapor di sidebar --}}
+                <div class="d-lg-none d-flex flex-column gap-3">
+                    <a href="/poin" class="card rounded-4 bg-primary border-0 text-decoration-none">
+                        <div class="card-body p-3 d-flex align-items-center gap-3">
+                            <div class="flex-grow-1">
+                                <div class="small text-mint mb-1"><i class="ph-fill ph-medal"></i> {{ $user->tierTitle() }}</div>
+                                @if ($nextTier)
+                                    <div class="progress" role="progressbar" aria-label="Progres tier" aria-valuenow="{{ $progress }}" aria-valuemin="0" aria-valuemax="100" style="height: .375rem; --bs-progress-bg: rgba(255,255,255,.2); --bs-progress-bar-bg: var(--tn-accent);">
+                                        <div class="progress-bar" style="width: {{ $progress }}%"></div>
                                     </div>
-                                    <i class="ph ph-caret-right text-secondary"></i>
-                                </a>
-                            </li>
-                        @endforeach
-                    </ul>
-                </div>
-            </section>
-        @endif
-
-        {{-- 4. Laporan terakhir --}}
-        <section class="mb-4">
-            <div class="d-flex justify-content-between align-items-baseline mb-2">
-                <h2 class="mb-0">Laporan terakhir</h2>
-                <a href="/laporanku" class="small">Lihat semua</a>
-            </div>
-            <div class="d-flex flex-column gap-2">
-                @foreach ($latestReports as $report)
-                    <a href="{{ route('warga.laporan.show', $report['code']) }}" class="text-decoration-none">
-                        <x-report-card
-                            :title="$report['title']"
-                            :location="$report['location']"
-                            :time="$report['time']"
-                            :status="$report['status']"
-                        />
+                                @endif
+                            </div>
+                            <div class="text-end">
+                                <div class="display-num text-accent" style="font-size: 1.5rem;">{{ number_format($user->points ?? 0, 0, ',', '.') }}</div>
+                                <div class="text-caption text-mint">poin</div>
+                            </div>
+                        </div>
                     </a>
-                @endforeach
-            </div>
-        </section>
-
-        {{-- 5. Posisi peringkat bulan ini --}}
-        <section>
-            <a href="/peringkat" class="card rounded-4 text-decoration-none">
-                <div class="card-body p-3 d-flex align-items-center gap-3">
-                    <i class="ph ph-trophy text-primary" style="font-size: 1.75rem;"></i>
-                    <div class="flex-grow-1">
-                        <div class="fw-semibold" style="color: var(--tn-ink);">Kamu di peringkat #{{ $monthlyRank }} bulan ini</div>
-                        <div class="small text-secondary">Dihitung dari laporan yang tuntas.</div>
-                    </div>
-                    <i class="ph ph-caret-right text-secondary"></i>
+                    <a href="{{ route('warga.lapor') }}" class="btn btn-accent w-100 py-3" style="font-size: 1.125rem;">
+                        <i class="ph-bold ph-camera"></i>Lapor sekarang
+                    </a>
                 </div>
-            </a>
-        </section>
+
+                {{-- Perlu perhatianmu --}}
+                @if (count($needsAttention) > 0)
+                    <section>
+                        <h2 class="mb-3">Perlu perhatianmu</h2>
+                        <div class="card rounded-4 overflow-hidden">
+                            <div class="row-list">
+                                @foreach ($needsAttention as $item)
+                                    <a href="{{ route('warga.laporan.show', $item['code']) }}" class="row-link">
+                                        <span class="badge-status status-{{ $item['status'] }} rounded-circle p-0 d-inline-flex align-items-center justify-content-center flex-shrink-0" style="width: 2.5rem; height: 2.5rem;">
+                                            <i class="ph-bold {{ $statusIcons[$item['status']] }}" style="font-size: 1.25rem;"></i>
+                                        </span>
+                                        <div class="flex-grow-1 overflow-hidden">
+                                            <div class="fw-semibold text-truncate">{{ $item['title'] }}</div>
+                                            <div class="small text-secondary">{{ $item['message'] }}</div>
+                                        </div>
+                                        <i class="ph ph-caret-right text-secondary"></i>
+                                    </a>
+                                @endforeach
+                            </div>
+                        </div>
+                    </section>
+                @endif
+
+                {{-- Laporan terakhir --}}
+                <section>
+                    <div class="d-flex justify-content-between align-items-baseline mb-3">
+                        <h2 class="mb-0">Laporan terakhir</h2>
+                        <a href="/laporanku" class="small fw-semibold">Lihat semua</a>
+                    </div>
+                    <div class="d-flex flex-column gap-2">
+                        @foreach ($latestReports as $report)
+                            <a href="{{ route('warga.laporan.show', $report['code']) }}" class="text-decoration-none">
+                                <x-report-card
+                                    :title="$report['title']"
+                                    :location="$report['location']"
+                                    :time="$report['time']"
+                                    :status="$report['status']"
+                                />
+                            </a>
+                        @endforeach
+                    </div>
+                </section>
+            </div>
+
+            {{-- Kolom samping --}}
+            <aside class="col-lg-4 d-flex flex-column gap-4">
+                <x-points-card
+                    class="d-none d-lg-block"
+                    :points="$user->points ?? 0"
+                    :lifetime-points="$user->lifetime_points ?? 0"
+                    :tier="$user->tierTitle()"
+                    :next-tier="$nextTier"
+                />
+
+                <section>
+                    <div class="d-flex justify-content-between align-items-baseline mb-3">
+                        <h2 class="mb-0">Peringkat bulan ini</h2>
+                        <a href="/peringkat" class="small fw-semibold">Semua</a>
+                    </div>
+                    <x-leaderboard :reporters="$leaderboard" :highlight="$user->username" />
+                    <p class="small text-secondary mt-2 mb-0">Posisimu: <strong style="color: var(--tn-ink);">#12</strong> dari 248 pelapor</p>
+                </section>
+            </aside>
+        </div>
     </div>
 @endsection

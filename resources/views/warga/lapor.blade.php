@@ -22,7 +22,7 @@
     <form action="{{ url('/lapor') }}" method="POST" enctype="multipart/form-data">
         @csrf
 
-        <div class="container py-4" style="max-width: 1040px;">
+        <div class="app-content">
             <div class="d-flex align-items-center gap-2 mb-4">
                 <a href="{{ route('warga.beranda') }}" class="btn btn-link p-0 text-secondary" style="min-height: 44px; min-width: 44px;" aria-label="Kembali ke beranda">
                     <i class="ph ph-arrow-left" style="font-size: 1.5rem;"></i>
@@ -118,7 +118,7 @@
 
         {{-- Tombol kirim menempel di bawah layar --}}
         <div class="action-bar">
-            <div class="container p-0" style="max-width: 1040px;">
+            <div style="max-width: 1144px;">
                 <button type="submit" class="btn btn-primary w-100">
                     <i class="ph-bold ph-paper-plane-tilt"></i>Kirim laporan
                 </button>

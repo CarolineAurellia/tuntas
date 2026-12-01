@@ -213,8 +213,56 @@ body.has-bottom-nav { padding-bottom: calc(84px + env(safe-area-inset-bottom)); 
 .action-bar {
   position: sticky; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 1020;
   background: #FFFFFF; border-top: 1px solid var(--tn-line);
-  padding: .75rem 1rem;
+  padding: .75rem 1.25rem;
 }
 @media (min-width: 992px) {
-  .action-bar { bottom: 0; }
+  .action-bar { bottom: 0; padding: .75rem 3rem; }
 }
+
+/* ===== Jarak aman layar ===== */
+/* Tepi kiri-kanan 20px di HP (Bootstrap bawaan cuma 12px), ikut safe area iPhone */
+.container, .container-fluid, .container-xl {
+  --bs-gutter-x: 2.5rem;
+  padding-left: max(calc(var(--bs-gutter-x) * .5), env(safe-area-inset-left));
+  padding-right: max(calc(var(--bs-gutter-x) * .5), env(safe-area-inset-right));
+}
+@media (min-width: 992px) {
+  .container, .container-fluid, .container-xl { --bs-gutter-x: 3rem; }
+}
+
+/* Isi halaman setelah login: rata kiri di samping sidebar, lebar dibatasi */
+.app-content { width: 100%; max-width: 1240px; padding: 1.5rem 1.25rem 2rem; }
+@media (min-width: 992px) { .app-content { padding: 2.5rem 3rem 3rem; } }
+
+/* Jarak antar bagian di landing page */
+.section { padding-top: 3.5rem; padding-bottom: 3.5rem; }
+@media (min-width: 992px) { .section { padding-top: 5.5rem; padding-bottom: 5.5rem; } }
+.section-title { font-size: 1.75rem; }
+@media (min-width: 992px) { .section-title { font-size: 2.25rem; } }
+
+/* Latar hijau tua: teks putih, aksen lime */
+.bg-brand { background-color: var(--tn-primary); color: #FFFFFF; }
+.bg-brand h1, .bg-brand h2, .bg-brand h3 { color: #FFFFFF; }
+.text-mint { color: var(--tn-mint); }
+.text-accent { color: var(--tn-accent); }
+.btn-outline-light { --bs-btn-border-color: rgba(255, 255, 255, .5); --bs-btn-hover-bg: rgba(255, 255, 255, .1); --bs-btn-hover-color: #FFFFFF; --bs-btn-hover-border-color: #FFFFFF; }
+
+/* Bulatan ikon */
+.icon-circle {
+  width: 3rem; height: 3rem; flex-shrink: 0; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--tn-mint); color: var(--tn-primary); font-size: 1.5rem;
+}
+
+/* Avatar inisial */
+.avatar {
+  width: 2.75rem; height: 2.75rem; flex-shrink: 0; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--tn-mint); color: var(--tn-primary);
+  font-family: "Gabarito", system-ui, sans-serif; font-weight: 700; text-transform: uppercase;
+}
+
+/* Daftar baris di dalam kartu (pengganti list-group) */
+.row-list > * + * { border-top: 1px solid var(--tn-line); }
+.row-link { display: flex; align-items: center; gap: 1rem; padding: 1rem 1.25rem; color: var(--tn-ink); text-decoration: none; }
+.row-link:hover { background: var(--tn-page); color: var(--tn-ink); }
