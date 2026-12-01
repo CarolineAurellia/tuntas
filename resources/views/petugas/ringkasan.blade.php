@@ -2,11 +2,18 @@
 
 @php
     // Data contoh. Nanti diganti dengan query laporan dari database.
+    // Pekerjaan yang menunggu petugas, urut sesuai alur status
+    $todo = [
+        ['status' => 'menunggu', 'count' => 14, 'action' => 'Perlu dicek'],
+        ['status' => 'diverifikasi', 'count' => 6, 'action' => 'Siap diproses'],
+        ['status' => 'diproses', 'count' => 9, 'action' => 'Perlu foto bukti'],
+    ];
+
     $stats = [
         ['label' => 'Laporan baru hari ini', 'value' => 6, 'icon' => 'ph-tray'],
-        ['label' => 'Menunggu dicek', 'value' => 14, 'icon' => 'ph-clock'],
-        ['label' => 'Sedang diproses', 'value' => 9, 'icon' => 'ph-truck'],
         ['label' => 'Tuntas bulan ini', 'value' => 47, 'icon' => 'ph-check-circle'],
+        ['label' => 'Ditolak bulan ini', 'value' => 8, 'icon' => 'ph-x-circle'],
+        ['label' => 'Rata-rata respons', 'value' => '5 jam', 'icon' => 'ph-timer'],
     ];
 
     $latestReports = [
@@ -35,7 +42,28 @@
             <p class="text-secondary mb-0">Halo, {{ auth()->user()->name }}. Ini kondisi laporan hari ini.</p>
         </div>
 
-        {{-- Kartu angka --}}
+        {{-- Perlu tindakan: tiap baris langsung membuka daftar laporan yang sudah difilter --}}
+        <section class="card rounded-4 mb-4" style="border-color: var(--tn-primary);">
+            <div class="card-body p-3 p-md-4">
+                <h2 class="mb-3">Perlu tindakan</h2>
+                <div class="row g-2">
+                    @foreach ($todo as $item)
+                        <div class="col-md-4">
+                            <a href="/petugas/laporan?status={{ $item['status'] }}" class="d-flex align-items-center gap-3 border rounded-4 p-3 text-decoration-none h-100" style="color: var(--tn-ink);">
+                                <span class="stat-number">{{ $item['count'] }}</span>
+                                <div class="flex-grow-1">
+                                    <div class="fw-semibold">{{ $item['action'] }}</div>
+                                    <x-status-badge :status="$item['status']" />
+                                </div>
+                                <i class="ph ph-caret-right text-secondary"></i>
+                            </a>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        </section>
+
+        {{-- Angka bulan ini --}}
         <div class="row g-2 g-md-3 mb-4">
             @foreach ($stats as $stat)
                 <div class="col-6 col-lg-3">

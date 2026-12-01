@@ -23,6 +23,15 @@ Route::middleware(['auth', 'role:warga'])->group(function () {
     Route::get('/beranda', function () {
         return view('warga.beranda');
     })->name('warga.beranda');
+
+    // Tampilan dulu, penyimpanan laporan dibuat menyusul
+    Route::get('/lapor', function () {
+        return view('warga.lapor');
+    })->name('warga.lapor');
+
+    Route::get('/laporan/{code}', function (string $code) {
+        return view('warga.laporan-detail', ['code' => $code]);
+    })->name('warga.laporan.show');
 });
 
 // Rute Khusus Petugas (Hanya untuk pengguna yang login dengan peran 'petugas')
