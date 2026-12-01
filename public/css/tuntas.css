@@ -207,3 +207,14 @@ body.has-bottom-nav { padding-bottom: calc(84px + env(safe-area-inset-bottom)); 
 
 /* Bar progres memakai warna Tuntas */
 .progress { --bs-progress-bg: var(--tn-line); --bs-progress-bar-bg: var(--tn-primary); }
+
+/* Bar aksi yang menempel di bawah layar (tombol Kirim, Dukung, Valid/Tolak).
+   Di HP posisinya tepat di atas navigasi bawah. */
+.action-bar {
+  position: sticky; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 1020;
+  background: #FFFFFF; border-top: 1px solid var(--tn-line);
+  padding: .75rem 1rem;
+}
+@media (min-width: 992px) {
+  .action-bar { bottom: 0; }
+}
