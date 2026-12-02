@@ -17,4 +17,8 @@
 <script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
 
 <!-- Gaya Tuntas: HARUS setelah Bootstrap -->
-<link href="{{ asset('css/tuntas.css') }}" rel="stylesheet">
+{{-- ?v= berubah tiap file diedit, supaya browser tidak memakai CSS lama dari cache --}}
+<link href="{{ asset('css/tuntas.css') }}?v={{ filemtime(public_path('css/tuntas.css')) }}" rel="stylesheet">
+
+<!-- Validasi form: pesan kesalahan di bawah kolom, bukan popup browser -->
+<script src="{{ asset('js/form-validation.js') }}?v={{ filemtime(public_path('js/form-validation.js')) }}" defer></script>

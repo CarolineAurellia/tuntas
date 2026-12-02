@@ -19,7 +19,7 @@
 
 @section('content')
     {{-- Penyimpanan laporan (POST /lapor) belum dibuat, ini baru tampilannya --}}
-    <form action="{{ url('/lapor') }}" method="POST" enctype="multipart/form-data">
+    <form action="{{ url('/lapor') }}" method="POST" enctype="multipart/form-data" data-validate>
         @csrf
 
         <div class="app-content">
@@ -58,7 +58,7 @@
                             {{-- Nanti diisi saran AI. Kalau AI gagal, pesan ini yang tampil (PRD bagian 7) --}}
                             <p class="small text-secondary mb-3"><i class="ph ph-sparkle"></i> Kategori belum terdeteksi, pilih manual.</p>
 
-                            <div class="d-flex flex-column gap-2">
+                            <div class="d-flex flex-column gap-2" data-field-group="Kategori">
                                 @foreach ($categories as $value => $label)
                                     <div class="form-check border rounded-3 p-3 ps-5 mb-0">
                                         <input class="form-check-input" type="radio" name="category" id="category_{{ $value }}" value="{{ $value }}" required>
