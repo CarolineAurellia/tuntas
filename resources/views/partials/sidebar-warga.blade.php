@@ -1,41 +1,41 @@
 <!-- Sidebar Warga (Desktop) -->
+@php
+    $sidebarUser = auth()->user();
+    $isVolunteer = $sidebarUser && ($sidebarUser->role === 'relawan' || $sidebarUser->is_volunteer);
+    $menu = [
+        ['url' => route('warga.beranda'), 'pattern' => 'beranda', 'icon' => 'ph-house', 'label' => 'Beranda'],
+        ['url' => '/peta', 'pattern' => 'peta*', 'icon' => 'ph-map-trifold', 'label' => 'Peta'],
+        ['url' => '/laporanku', 'pattern' => 'laporanku*', 'icon' => 'ph-clipboard-text', 'label' => 'Laporanku'],
+        ['url' => '/poin', 'pattern' => 'poin*', 'icon' => 'ph-coins', 'label' => 'Poin & Hadiah'],
+        ['url' => '/peringkat', 'pattern' => 'peringkat*', 'icon' => 'ph-trophy', 'label' => 'Peringkat'],
+        ['url' => '/profil', 'pattern' => 'profil*', 'icon' => 'ph-user', 'label' => 'Profil'],
+    ];
+@endphp
 <aside class="sidebar">
-    <!-- Logo & Nama Aplikasi -->
-    <div class="px-2 py-3 mb-2">
-        <x-logo :href="route('warga.beranda')" />
+    <div class="px-2 pb-3 mb-2">
+        <x-logo :href="route('warga.beranda')" :on-primary="true" />
     </div>
 
-    <!-- Tombol Lapor lime di atas menu (sesuai docs) -->
-    <a href="/lapor" class="btn btn-accent w-100 mb-3">
+    <a href="{{ route('warga.lapor') }}" class="btn btn-accent mb-3 me-3">
         <i class="ph-bold ph-camera"></i>Lapor sekarang
     </a>
 
-    <!-- Menu Navigasi Warga -->
-    <a href="{{ route('warga.beranda') }}" class="nav-item-link {{ request()->is('beranda') ? 'active' : '' }}">
-        <i class="{{ request()->is('beranda') ? 'ph-fill' : 'ph' }} ph-house"></i>
-        <span>Beranda</span>
-    </a>
-    <a href="/peta" class="nav-item-link {{ request()->is('peta*') ? 'active' : '' }}">
-        <i class="{{ request()->is('peta*') ? 'ph-fill' : 'ph' }} ph-map-trifold"></i>
-        <span>Peta</span>
-    </a>
-    <a href="/laporanku" class="nav-item-link {{ request()->is('laporanku*') ? 'active' : '' }}">
-        <i class="{{ request()->is('laporanku*') ? 'ph-fill' : 'ph' }} ph-clipboard-text"></i>
-        <span>Laporanku</span>
-    </a>
-    <a href="/poin" class="nav-item-link {{ request()->is('poin*') ? 'active' : '' }}">
-        <i class="{{ request()->is('poin*') ? 'ph-fill' : 'ph' }} ph-coins"></i>
-        <span>Poin & Hadiah</span>
-    </a>
-    <a href="/peringkat" class="nav-item-link {{ request()->is('peringkat*') ? 'active' : '' }}">
-        <i class="{{ request()->is('peringkat*') ? 'ph-fill' : 'ph' }} ph-trophy"></i>
-        <span>Peringkat</span>
-    </a>
-    <a href="/profil" class="nav-item-link {{ request()->is('profil*') ? 'active' : '' }}">
-        <i class="{{ request()->is('profil*') ? 'ph-fill' : 'ph' }} ph-user"></i>
-        <span>Profil</span>
-    </a>
+    @foreach ($menu as $item)
+        @php $active = request()->is($item['pattern']); @endphp
+        <a href="{{ $item['url'] }}" class="nav-item-link {{ $active ? 'active' : '' }}">
+            <i class="{{ $active ? 'ph-fill' : 'ph' }} {{ $item['icon'] }}"></i>
+            <span>{{ $item['label'] }}</span>
+        </a>
+    @endforeach
 
-    <!-- Keluar, di bagian bawah sidebar -->
+    {{-- Khusus relawan --}}
+    @if ($isVolunteer)
+        <a href="/saring" class="nav-item-link {{ request()->is('saring*') ? 'active' : '' }}">
+            <i class="{{ request()->is('saring*') ? 'ph-fill' : 'ph' }} ph-funnel"></i>
+            <span>Saring laporan</span>
+            <span class="nav-count">5</span>
+        </a>
+    @endif
+
     <x-logout-button class="mt-auto" />
 </aside>

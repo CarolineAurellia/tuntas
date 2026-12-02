@@ -98,5 +98,10 @@ class DemoAccountsSeeder extends Seeder
                 'volunteer_accuracy' => 96.50,
             ]
         );
+
+        // Akun demo dianggap sudah verifikasi email supaya bisa langsung dipakai juri
+        User::whereIn('email', ['warga@tuntas.test', 'siti@tuntas.test', 'petugas@tuntas.test', 'relawan@tuntas.test'])
+            ->whereNull('email_verified_at')
+            ->update(['email_verified_at' => now()]);
     }
 }

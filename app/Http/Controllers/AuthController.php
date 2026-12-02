@@ -57,6 +57,16 @@ class AuthController extends Controller
             RateLimiter::clear($throttleKey);
             $request->session()->regenerate();
 
+            // Akun yang emailnya belum diverifikasi belum boleh masuk: arahkan ke halaman kode OTP
+            $user = Auth::user();
+            if ($user->email_verified_at === null) {
+                Auth::logout();
+                $request->session()->put('registration_user_id', $user->id);
+
+                return redirect()->route('register.otp')
+                    ->with('unverified', 'Akunmu belum aktif. Masukkan kode yang kami kirim ke emailmu dulu.');
+            }
+
             // Arahkan ke rute sesuai peran pengguna
             return Auth::user()->role === 'petugas'
                 ? redirect()->intended(route('petugas.ringkasan'))

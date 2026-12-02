@@ -14,7 +14,7 @@
 
             <!-- Kartu Formulir Login -->
             <div class="card bg-white p-4 shadow-sm mb-4" style="border: 1px solid var(--tn-line);">
-                <form id="formLogin" action="{{ route('login') }}" method="POST">
+                <form id="formLogin" action="{{ route('login') }}" method="POST" data-validate>
                     @csrf
                     
                     <!-- Kolom Email -->

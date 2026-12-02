@@ -1,37 +1,53 @@
-{{-- Daftar peringkat. Urutan tampilan: username (paling menonjol) -> gelar -> jumlah laporan tuntas --}}
+{{-- Peringkat: 3 besar sebagai podium (juara 1 di tengah), sisanya daftar.
+     Hierarki: username paling menonjol -> gelar -> jumlah laporan tuntas. --}}
 @props([
-    'reporters' => [], // [['username' => 'sitirahma', 'title' => 'Penjaga Lingkungan', 'done' => 14], ...]
+    'reporters' => [], // [['username' => 'sitirahma', 'title' => 'Penjaga Lingkungan', 'done' => 14], ...] sudah urut
     'highlight' => null, // username pengguna yang login, akan disorot
 ])
 
+@php
+    $top = array_slice($reporters, 0, 3);
+    $rest = array_slice($reporters, 3);
+    // Urutan tampil podium: juara 2, juara 1, juara 3
+    $podiumOrder = array_filter([1 => $top[1] ?? null, 0 => $top[0] ?? null, 2 => $top[2] ?? null]);
+@endphp
+
 <div {{ $attributes->merge(['class' => 'card rounded-4 overflow-hidden']) }}>
-    <ol class="list-unstyled mb-0 row-list">
-        @foreach ($reporters as $reporter)
-            @php $isMe = $highlight && $highlight === $reporter['username']; @endphp
-            <li class="d-flex align-items-center gap-3 px-3 px-md-4 py-3 {{ $isMe ? 'bg-mint' : '' }}">
-                {{-- Nomor peringkat: juara 1 ditandai lime di atas hijau tua --}}
-                @if ($loop->first)
-                    <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-primary text-accent fw-bold flex-shrink-0" style="width: 2rem; height: 2rem;">1</span>
-                @else
-                    <span class="d-inline-flex align-items-center justify-content-center fw-semibold text-secondary flex-shrink-0" style="width: 2rem;">{{ $loop->iteration }}</span>
+    <div class="podium">
+        @foreach ($podiumOrder as $index => $reporter)
+            @php
+                $rank = $index + 1;
+                $isMe = $highlight && $highlight === $reporter['username'];
+            @endphp
+            <div class="podium-col rank-{{ $rank }}">
+                <span class="avatar podium-avatar">{{ substr($reporter['username'], 0, 1) }}</span>
+                <div class="podium-name text-truncate" title="{{ $reporter['username'] }}">{{ $reporter['username'] }}</div>
+                <div class="text-caption text-secondary text-truncate mb-2">{{ $reporter['title'] }}</div>
+                @if ($isMe)
+                    <span class="badge-status status-tuntas mb-2">kamu</span>
                 @endif
-
-                <span class="avatar">{{ substr($reporter['username'], 0, 1) }}</span>
-
-                <div class="flex-grow-1 overflow-hidden">
-                    <div class="text-truncate" style="font-family: 'Gabarito', system-ui, sans-serif; font-weight: 700; font-size: 1.125rem; line-height: 1.2;">
-                        {{ $reporter['username'] }}@if ($isMe) <span class="small fw-normal text-secondary">(kamu)</span>@endif
-                    </div>
-                    <div class="text-caption text-secondary d-flex align-items-center gap-1">
-                        <i class="ph-fill ph-medal" style="color: var(--tn-butter-ink);"></i>{{ $reporter['title'] }}
-                    </div>
+                <div class="podium-base">
+                    <span class="podium-rank">{{ $rank }}</span>
+                    <span class="podium-score">{{ $reporter['done'] }} tuntas</span>
                 </div>
-
-                <div class="text-end flex-shrink-0">
-                    <div class="fw-bold" style="font-family: 'Gabarito', system-ui, sans-serif; font-size: 1.25rem; line-height: 1;">{{ $reporter['done'] }}</div>
-                    <div class="text-caption text-secondary">tuntas</div>
-                </div>
-            </li>
+            </div>
         @endforeach
-    </ol>
+    </div>
+
+    @if (count($rest) > 0)
+        <ol class="list-unstyled mb-0 row-list border-top" start="4">
+            @foreach ($rest as $reporter)
+                @php $isMe = $highlight && $highlight === $reporter['username']; @endphp
+                <li class="d-flex align-items-center gap-3 px-3 py-3 {{ $isMe ? 'bg-mint' : '' }}">
+                    <span class="fw-semibold text-secondary" style="width: 1.5rem;">{{ $loop->iteration + 3 }}</span>
+                    <span class="avatar">{{ substr($reporter['username'], 0, 1) }}</span>
+                    <div class="flex-grow-1 overflow-hidden">
+                        <div class="podium-name text-truncate">{{ $reporter['username'] }}</div>
+                        <div class="text-caption text-secondary">{{ $reporter['title'] }}</div>
+                    </div>
+                    <span class="fw-semibold">{{ $reporter['done'] }}</span>
+                </li>
+            @endforeach
+        </ol>
+    @endif
 </div>
