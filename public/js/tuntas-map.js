@@ -78,8 +78,8 @@ window.TuntasMap = (function () {
             onAdd: function () {
                 const button = L.DomUtil.create('button', 'map-locate');
                 button.type = 'button';
-                button.title = 'Pusatkan ke lokasiku';
-                button.setAttribute('aria-label', 'Pusatkan ke lokasiku');
+                button.title = 'Pusatkan ke lokasi saya';
+                button.setAttribute('aria-label', 'Pusatkan ke lokasi saya');
                 button.innerHTML = '<i class="ph-bold ph-crosshair"></i>';
                 L.DomEvent.disableClickPropagation(button);
                 L.DomEvent.on(button, 'click', function () {

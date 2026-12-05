@@ -13,7 +13,7 @@
 @endphp
 
 <div {{ $attributes->merge(['class' => 'card rounded-4 overflow-hidden']) }}>
-    <div class="podium">
+    <div class="podium" data-rank-board>
         @foreach ($podiumOrder as $index => $reporter)
             @php
                 $rank = $index + 1;
@@ -24,7 +24,7 @@
                 <div class="podium-name text-truncate" title="{{ $reporter['username'] }}">{{ $reporter['username'] }}</div>
                 <div class="text-caption text-secondary text-truncate mb-2">{{ $reporter['title'] }}</div>
                 @if ($isMe)
-                    <span class="badge-status status-tuntas mb-2">kamu</span>
+                    <span class="badge-status status-tuntas mb-2">Anda</span>
                 @endif
                 <div class="podium-base">
                     <span class="podium-rank">{{ $rank }}</span>
@@ -35,10 +35,11 @@
     </div>
 
     @if (count($rest) > 0)
-        <ol class="list-unstyled mb-0 row-list border-top" start="4">
+        @php $leaderTop = max(1, $reporters[0]['done'] ?? 1); @endphp
+        <ol class="list-unstyled mb-0 row-list border-top" start="4" data-rank-board>
             @foreach ($rest as $reporter)
                 @php $isMe = $highlight && $highlight === $reporter['username']; @endphp
-                <li class="d-flex align-items-center gap-3 px-3 py-3 {{ $isMe ? 'bg-mint' : '' }}">
+                <li class="rank-item has-share d-flex align-items-center gap-3 px-3 py-3 {{ $isMe ? 'bg-mint is-me' : '' }}" style="--share: {{ round($reporter['done'] / $leaderTop * 100) }}%;">
                     <span class="fw-semibold text-secondary" style="width: 1.5rem;">{{ $loop->iteration + 3 }}</span>
                     <span class="avatar">{{ substr($reporter['username'], 0, 1) }}</span>
                     <div class="flex-grow-1 overflow-hidden">

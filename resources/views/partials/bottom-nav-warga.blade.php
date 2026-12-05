@@ -14,7 +14,7 @@
     </a>
     <a href="/laporanku" class="{{ request()->is('laporanku*') ? 'active' : '' }}">
         <i class="{{ request()->is('laporanku*') ? 'ph-fill' : 'ph' }} ph-clipboard-text"></i>
-        <span>Laporanku</span>
+        <span>Laporan Saya</span>
     </a>
     <a href="/poin" class="{{ request()->is('poin*') ? 'active' : '' }}">
         <i class="{{ request()->is('poin*') ? 'ph-fill' : 'ph' }} ph-coins"></i>

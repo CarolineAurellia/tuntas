@@ -2,12 +2,13 @@
 
 use App\Models\User;
 use Database\Seeders\DemoAccountsSeeder;
+use Database\Seeders\DemoReportsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
-    $this->seed(DemoAccountsSeeder::class);
+    $this->seed([DemoAccountsSeeder::class, DemoReportsSeeder::class]);
 });
 
 test('warga dapat membuka beranda dengan tombol lapor', function () {
@@ -16,7 +17,7 @@ test('warga dapat membuka beranda dengan tombol lapor', function () {
     $this->actingAs($warga)->get('/beranda')
         ->assertOk()
         ->assertSee('Lapor sekarang')
-        ->assertSee('Warga Peduli');
+        ->assertSee($warga->fresh()->tierTitle());
 });
 
 test('warga dapat membuka halaman lapor', function () {
@@ -57,7 +58,7 @@ test('warga dapat membuka laporanku dan menyaring per status', function () {
 
     $this->actingAs($warga)->get('/laporanku')
         ->assertOk()
-        ->assertSee('Laporanku')
+        ->assertSee('Laporan Saya')
         ->assertSee('TN-20261128-0042');
 
     $this->actingAs($warga)->get('/laporanku?status=ditolak')
@@ -111,7 +112,7 @@ test('warga melihat posisinya di halaman peringkat', function () {
 
     $this->actingAs($warga)->get('/peringkat')
         ->assertOk()
-        ->assertSee('Posisimu')
+        ->assertSee('Posisi Anda')
         ->assertSee('budisantoso');
 });
 
@@ -125,4 +126,14 @@ test('statistik publik bisa dibuka dan disaring per kecamatan dan bulan', functi
     $this->get('/statistik?kecamatan=Tembalang&bulan=2026-11')
         ->assertOk()
         ->assertSee('Tembalang · November 2026');
+});
+
+test('landing menampilkan pin laporan asli dan statistik singkat', function () {
+    $this->get('/')
+        ->assertOk()
+        ->assertSee('TN-20261128-0042')
+        ->assertDontSee('TN-20261202-0004')
+        ->assertSee('Seberapa cepat sampah ditangani?')
+        ->assertSee('Kecamatan paling aktif')
+        ->assertSee('Buka statistik lengkap');
 });

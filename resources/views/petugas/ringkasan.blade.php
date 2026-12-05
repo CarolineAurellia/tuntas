@@ -7,7 +7,7 @@
 --}}
 
 @php
-    // ===== Data contoh dari config/demo.php (lewat PetugasReportController). Nanti diganti query laporan unit. =====
+    // $reports dan $stats dari PetugasReportController::dashboard.
     $categoryNames = \App\Http\Controllers\ReportAnalysisController::CATEGORIES;
     $statuses = array_column($reports, 'status');
     $countOf = fn (string $status): int => count(array_keys($statuses, $status, true));
@@ -38,12 +38,6 @@
         'url' => route('petugas.laporan.show', $r['code']),
     ], $queue);
 
-    $stats = [
-        ['label' => 'Baru hari ini', 'value' => 6],
-        ['label' => 'Tuntas bulan ini', 'value' => 47],
-        ['label' => 'Ditolak bulan ini', 'value' => 8],
-        ['label' => 'Rata-rata respons', 'value' => '5 jam'],
-    ];
 @endphp
 
 @push('head')
@@ -111,7 +105,7 @@
                     @forelse ($queue as $report)
                         <li data-status="{{ $report['status'] }}">
                             <a href="{{ route('petugas.laporan.show', $report['code']) }}" class="queue-row {{ $report['code'] === $selected ? 'is-selected' : '' }}" data-select="{{ $report['code'] }}" aria-current="{{ $report['code'] === $selected ? 'true' : 'false' }}">
-                                <span class="queue-thumb" @if ($report['photo']) style="background-image: url('{{ asset('images/hero.jpg') }}');" @endif>
+                                <span class="queue-thumb" @if ($report['photo']) style="background-image: url('{{ $report['photo'] }}');" @endif>
                                     @unless ($report['photo'])<i class="ph ph-image"></i>@endunless
                                 </span>
                                 <span class="min-w-0 flex-grow-1 d-flex flex-column gap-1">
@@ -133,7 +127,7 @@
                             </a>
                         </li>
                     @empty
-                        <li class="dash-card text-center small text-secondary">Antrean kosong. Semua laporan di wilayahmu sudah ditangani.</li>
+                        <li class="dash-card text-center small text-secondary">Antrean kosong. Semua laporan di wilayah Anda sudah ditangani.</li>
                     @endforelse
                 </ol>
                 <a href="{{ route('petugas.laporan', ['status' => 'semua']) }}" class="dash-link small text-wrap">Lihat semua laporan, termasuk yang selesai dan ditolak <i class="ph-bold ph-arrow-right"></i></a>
@@ -153,7 +147,7 @@
                                 <x-status-badge :status="$report['status']" />
                             </div>
 
-                            <div class="evidence-photo triage-photo" @if ($report['photo']) style="background-image: url('{{ asset('images/hero.jpg') }}');" @endif>
+                            <div class="evidence-photo triage-photo" @if ($report['photo']) style="background-image: url('{{ $report['photo'] }}');" @endif>
                                 @unless ($report['photo'])
                                     <span class="small fw-semibold d-flex align-items-center gap-2"><i class="ph ph-image fs-4"></i>Pelapor tidak melampirkan foto</span>
                                 @endunless
@@ -170,7 +164,7 @@
                             @if ($report['duplicate_of'] && $isWaiting)
                                 <div class="dup-flag small">
                                     <i class="ph-bold ph-copy"></i>
-                                    <span>Lokasi dan kategori mirip <strong>{{ $report['duplicate_of'] }}</strong>. Cek dulu sebelum memutuskan.</span>
+                                    <span>Lokasi dan kategori mirip <strong>{{ $report['duplicate_of'] }}</strong>. Periksa sebelum memutuskan.</span>
                                 </div>
                             @endif
 
@@ -195,7 +189,7 @@
                                         <input type="hidden" name="from" value="ringkasan">
                                         <button type="submit" class="btn btn-step-process w-100"><i class="ph-bold ph-truck"></i>Mulai proses</button>
                                     </form>
-                                    <p class="text-caption text-secondary mb-0 mt-2">Ubah ke Diproses saat petugas menuju lokasi, lalu kirim foto bukti untuk selesai.</p>
+                                    <p class="text-caption text-secondary mb-0 mt-2">Ubah ke Diproses saat berangkat, lalu kirim foto bukti setelah selesai.</p>
                                 @else
                                     <div class="step-eyebrow">Tahap 3 · Wajib kirim bukti</div>
                                     <a href="{{ route('petugas.laporan.show', $report['code']) }}#actionTitle" class="btn btn-primary w-100"><i class="ph-bold ph-camera"></i>Kirim bukti selesai</a>
@@ -205,7 +199,7 @@
                                 @endif
                             </div>
 
-                            <a href="{{ route('petugas.laporan.show', $report['code']) }}" class="dash-link small text-wrap align-self-start">Buka detail lengkap & riwayat <i class="ph-bold ph-arrow-right"></i></a>
+                            <a href="{{ route('petugas.laporan.show', $report['code']) }}" class="dash-link small text-wrap align-self-start">Lihat detail & riwayat <i class="ph-bold ph-arrow-right"></i></a>
                         </div>
                     @endforeach
                 </aside>
@@ -241,7 +235,7 @@
                     </div>
                     <div class="dash-map flex-grow-1" style="height: 20rem;">
                         <div id="unitMap" class="w-100 h-100" role="region" aria-label="Peta laporan aktif di wilayah {{ $unit }}"></div>
-                        <span class="map-chip chip-brand"><i class="ph-bold ph-map-pin"></i>{{ count($mapPoints) }} laporan aktif di wilayahmu</span>
+                        <span class="map-chip chip-brand"><i class="ph-bold ph-map-pin"></i>{{ count($mapPoints) }} laporan aktif di wilayah Anda</span>
                     </div>
                 </div>
             </section>

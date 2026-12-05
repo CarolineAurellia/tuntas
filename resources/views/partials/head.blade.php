@@ -2,6 +2,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{{ $title }}</title>
 
+{{-- Layar pembuka hanya sekali per kunjungan; ditandai sebelum halaman tergambar supaya tidak berkedip --}}
+<script>
+    (function () {
+        var html = document.documentElement;
+        try {
+            if (sessionStorage.getItem('tn-splash') || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                html.classList.add('tn-no-splash');
+            }
+        } catch (e) {
+            html.classList.add('tn-no-splash');
+        }
+    })();
+</script>
+
 <!-- Favicon -->
 <link rel="icon" type="image/svg+xml" href="{{ asset('images/tuntas-favicon.svg') }}">
 
@@ -22,3 +36,9 @@
 
 <!-- Validasi form: pesan kesalahan di bawah kolom, bukan popup browser -->
 <script src="{{ asset('js/form-validation.js') }}?v={{ filemtime(public_path('js/form-validation.js')) }}" defer></script>
+
+<!-- Angka berjalan dari 0 saat di-scroll (atribut data-count-to) -->
+<script src="{{ asset('js/count-up.js') }}?v={{ filemtime(public_path('js/count-up.js')) }}" defer></script>
+
+<!-- Kartu muncul halus dan bar progres terisi saat di-scroll -->
+<script src="{{ asset('js/interactions.js') }}?v={{ filemtime(public_path('js/interactions.js')) }}" defer></script>

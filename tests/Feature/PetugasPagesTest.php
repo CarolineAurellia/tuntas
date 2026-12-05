@@ -1,14 +1,16 @@
 <?php
 
+use App\Models\Report;
 use App\Models\User;
 use Database\Seeders\DemoAccountsSeeder;
+use Database\Seeders\DemoReportsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
-    $this->seed(DemoAccountsSeeder::class);
+    $this->seed([DemoAccountsSeeder::class, DemoReportsSeeder::class]);
     $this->petugas = User::where('email', 'petugas@tuntas.test')->first();
 });
 
@@ -188,12 +190,14 @@ test('aksi cepat dari daftar langsung menggeser ke tahap berikutnya, sedangkan t
         ->assertRedirect('/petugas/laporan?status=menunggu');
 });
 
-test('data contoh bisa dikembalikan seperti semula', function () {
+test('laporan valid memberi poin ke pelapor dan mencatat riwayat', function () {
+    $report = Report::where('code', 'TN-20261205-0021')->first();
+    $pointsBefore = $report->user->points;
+
     $this->actingAs($this->petugas)->post('/petugas/laporan/TN-20261205-0021/status', ['action' => 'verify']);
 
-    $this->post('/petugas/laporan/reset')->assertRedirect('/petugas/laporan');
-
-    $this->get('/petugas/laporan/TN-20261205-0021')->assertSee('Periksa laporan ini');
+    expect($report->user->fresh()->points)->toBe($pointsBefore + 10)
+        ->and($report->fresh()->logs()->where('status', 'diverifikasi')->exists())->toBeTrue();
 });
 
 test('petugas dapat membuka halaman akun', function () {

@@ -6,21 +6,8 @@
 @php
     $isWarga = ($mode ?? 'public') === 'warga';
 
-    // ===== Data contoh. Nanti diganti dengan query laporan & tabel facilities. =====
-    $reports = [
-        ['id' => 'TN-20261202-0004', 'lat' => -6.9867, 'lng' => 110.4096, 'status' => 'menunggu', 'category' => 'saluran_air', 'address' => 'Jl. Pandanaran, Semarang Tengah', 'landmark' => 'Selokan depan ruko dekat lampu merah', 'date' => '2 Des 2026', 'supports' => 0, 'mine' => true],
-        ['id' => 'TN-20261201-0018', 'lat' => -6.9930, 'lng' => 110.4170, 'status' => 'diproses', 'category' => 'fasilitas_umum', 'address' => 'Taman Indonesia Kaya, Candisari', 'landmark' => 'Dekat bangku sisi timur panggung', 'date' => '1 Des 2026', 'supports' => 5, 'mine' => true],
-        ['id' => 'TN-20261201-0011', 'lat' => -6.9890, 'lng' => 110.4135, 'status' => 'diverifikasi', 'category' => 'tumpukan_liar', 'address' => 'Jl. Pandanaran II, Semarang Tengah', 'landmark' => 'Sebelah halte BRT Pandanaran', 'date' => '1 Des 2026', 'supports' => 6, 'mine' => false],
-        ['id' => 'TN-20261130-0013', 'lat' => -6.9790, 'lng' => 110.4140, 'status' => 'diverifikasi', 'category' => 'saluran_air', 'address' => 'Jl. Pemuda, Semarang Tengah', 'landmark' => 'Seberang halte Balai Kota', 'date' => '30 Nov 2026', 'supports' => 3, 'mine' => true],
-        ['id' => 'TN-20261128-0042', 'lat' => -6.9904, 'lng' => 110.4229, 'status' => 'tuntas', 'category' => 'tumpukan_liar', 'address' => 'Simpang Lima, Semarang Selatan', 'landmark' => 'Pos penyeberangan sisi timur', 'date' => '28 Nov 2026', 'supports' => 12, 'mine' => true],
-        ['id' => 'TN-20261130-0021', 'lat' => -6.9686, 'lng' => 110.4278, 'status' => 'diproses', 'category' => 'fasilitas_umum', 'address' => 'Kawasan Kota Lama, Semarang Utara', 'landmark' => 'Samping taman Srigunting', 'date' => '30 Nov 2026', 'supports' => 9, 'mine' => false],
-        ['id' => 'TN-20261127-0016', 'lat' => -7.0516, 'lng' => 110.4381, 'status' => 'tuntas', 'category' => 'tumpukan_liar', 'address' => 'Jl. Prof. Soedarto, Tembalang', 'landmark' => 'Dekat bundaran kampus Undip', 'date' => '27 Nov 2026', 'supports' => 8, 'mine' => false],
-        ['id' => 'TN-20261129-0030', 'lat' => -7.0560, 'lng' => 110.4330, 'status' => 'diverifikasi', 'category' => 'tempat_sampah_rusak', 'address' => 'Taman Undip, Tembalang', 'landmark' => 'Pintu masuk sisi selatan taman', 'date' => '29 Nov 2026', 'supports' => 2, 'mine' => false],
-        ['id' => 'TN-20261126-0008', 'lat' => -6.9930, 'lng' => 110.3500, 'status' => 'diproses', 'category' => 'saluran_air', 'address' => 'Jl. Prof. Hamka, Ngaliyan', 'landmark' => 'Depan ruko Ngaliyan Square', 'date' => '26 Nov 2026', 'supports' => 4, 'mine' => false],
-        ['id' => 'TN-20261125-0031', 'lat' => -6.9960, 'lng' => 110.4110, 'status' => 'tuntas', 'category' => 'tempat_sampah_rusak', 'address' => 'Jl. Menteri Supeno, Semarang Selatan', 'landmark' => 'Trotoar depan SMA Negeri 1', 'date' => '25 Nov 2026', 'supports' => 4, 'mine' => true],
-        ['id' => 'TN-20261124-0019', 'lat' => -6.9620, 'lng' => 110.4010, 'status' => 'diverifikasi', 'category' => 'tumpukan_liar', 'address' => 'Jl. Arteri Yos Sudarso, Semarang Utara', 'landmark' => 'Bahu jalan dekat jembatan layang', 'date' => '24 Nov 2026', 'supports' => 1, 'mine' => false],
-        ['id' => 'TN-20261129-0004', 'lat' => -6.9775, 'lng' => 110.4210, 'status' => 'ditolak', 'category' => 'saluran_air', 'address' => 'Jl. Gajahmada, Semarang Tengah', 'landmark' => 'Pertigaan lampu merah Gajahmada', 'date' => '29 Nov 2026', 'supports' => 0, 'mine' => true],
-    ];
+    // Titik laporan dari database (lihat MapController). Fasilitas masih data tetap.
+    $reports = $mapReports ?? [];
 
     $facilities = [
         ['id' => 'F-01', 'lat' => -6.9725, 'lng' => 110.4300, 'type' => 'tps', 'name' => 'TPS Pasar Johar', 'address' => 'Kauman, Semarang Tengah'],
@@ -31,10 +18,6 @@
         ['id' => 'F-06', 'lat' => -7.0050, 'lng' => 110.3600, 'type' => 'bank_sampah', 'name' => 'Bank Sampah Ngaliyan Asri', 'address' => 'Tambakaji, Ngaliyan'],
     ];
 
-    // Peta publik: laporan Menunggu dicek dan Ditolak disembunyikan
-    if (! $isWarga) {
-        $reports = array_values(array_filter($reports, fn (array $r): bool => ! in_array($r['status'], ['menunggu', 'ditolak'], true)));
-    }
 
     $categories = [
         'tumpukan_liar' => 'Tumpukan sampah liar',
@@ -74,9 +57,9 @@
             </div>
             <p class="text-caption text-secondary mb-2">
                 @if ($isWarga)
-                    Cek titik sampah di sekitarmu dan bantu dukung supaya lebih cepat ditangani.
+                    Lihat laporan sampah di sekitar Anda dan dukung agar segera dibersihkan.
                 @else
-                    Pantau laporan warga dan dukung titik yang perlu diprioritaskan.
+                    Pantau laporan warga dan dukung yang paling mendesak.
                 @endif
             </p>
 
@@ -127,9 +110,9 @@
             </div>
             <ul class="list-unstyled d-flex flex-column gap-2 mb-0" id="placeList"></ul>
             <div class="empty-state py-4 d-none" id="emptyList">
-                <span class="icon-circle mb-2"><i class="ph ph-map-pin-line"></i></span>
+                <span class="icon-circle mb-2"><i class="ph ph-map-pin"></i></span>
                 <div class="fw-semibold">Tidak ada titik yang cocok</div>
-                <div class="small text-secondary">Coba ubah pilihan tab atau filternya.</div>
+                <div class="small text-secondary">Coba ubah tab atau saringan.</div>
             </div>
         </div>
     </aside>
@@ -171,7 +154,7 @@
                 </div>
                 <h2 class="report-row-title mb-1" id="detailTitle" style="font-size: 1.0625rem;"></h2>
                 <div class="small text-secondary mb-1" id="detailAddress"></div>
-                <div class="text-caption mb-2" style="color: #4A3A00;" id="detailLandmark"></div>
+                <div class="text-caption mb-2" style="color: var(--tn-butter-ink);" id="detailLandmark"></div>
                 <div class="upvote-inline-bar mb-3" id="detailSupportBox"></div>
                 <div class="d-flex gap-2" id="detailActions"></div>
             </div>
@@ -220,8 +203,8 @@
                 onAdd: function () {
                     const button = L.DomUtil.create('button', 'map-locate');
                     button.type = 'button';
-                    button.title = 'Pusatkan ke lokasiku';
-                    button.setAttribute('aria-label', 'Pusatkan ke lokasiku');
+                    button.title = 'Pusatkan ke lokasi saya';
+                    button.setAttribute('aria-label', 'Pusatkan ke lokasi saya');
                     button.innerHTML = '<i class="ph-bold ph-crosshair"></i>';
                     L.DomEvent.disableClickPropagation(button);
                     L.DomEvent.on(button, 'click', function () {
@@ -254,7 +237,7 @@
             });
 
             function canUpvoteReport(r) {
-                return !r.mine && ['diverifikasi', 'diproses'].includes(r.status);
+                return !r.mine && r.status === 'diverifikasi';
             }
 
             function visible(item) {
@@ -280,14 +263,28 @@
             }
 
             function upvoteReport(r) {
-                if (r.supported) { return; }
+                if (r.supported || !r.support_url) { return; }
                 r.supported = true;
-                r.supports++;
-                if (state.selected && state.selected.data === r) {
-                    select(state.selected, false);
-                } else {
-                    render();
-                }
+                fetch(r.support_url, {
+                    method: 'POST',
+                    headers: { 'X-CSRF-TOKEN': @json(csrf_token()), 'Accept': 'application/json' },
+                })
+                    .then(function (response) { return response.json(); })
+                    .then(function (result) {
+                        if (result.ok) {
+                            r.supports = result.supports;
+                        } else {
+                            r.supported = false;
+                        }
+                    })
+                    .catch(function () { r.supported = false; })
+                    .finally(function () {
+                        if (state.selected && state.selected.data === r) {
+                            select(state.selected, false);
+                        } else {
+                            render();
+                        }
+                    });
             }
 
             // ---------- Sinkronisasi Filter Bar & Petunjuk ----------
@@ -312,9 +309,9 @@
                 document.getElementById('categoryFilter').classList.toggle('is-filtered', state.category !== '');
 
                 if (state.show === 'upvote') {
-                    hint.textContent = 'Urut dari dukungan warga terbanyak · klik titik untuk cek & dukung';
+                    hint.textContent = 'Diurutkan dari dukungan terbanyak · tekan titik untuk melihat';
                 } else if (state.show === 'reports') {
-                    hint.textContent = state.mine ? 'Menampilkan laporan pribadimu' : 'Semua laporan warga di peta';
+                    hint.textContent = state.mine ? 'Laporan yang Anda kirim' : 'Semua laporan warga di peta';
                 } else {
                     hint.textContent = 'TPS, bank sampah, daur ulang, & tempat sampah umum';
                 }
@@ -361,7 +358,7 @@
                             + '</div>'
                             + '</div>';
 
-                        row.querySelector('.place-card-title').textContent = categories[r.category] + (r.mine ? ' · Laporanmu' : '');
+                        row.querySelector('.place-card-title').textContent = categories[r.category] + (r.mine ? ' · Laporan Anda' : '');
                         row.querySelector('.place-card-address').textContent = r.address + (r.landmark ? ' (' + r.landmark + ')' : '');
 
                         const mainTrigger = row.querySelector('.place-card-main');
@@ -450,12 +447,12 @@
 
                 if (item.kind === 'report') {
                     const s = STATUS[d.status];
-                    photo.style.backgroundImage = 'url(' + photoUrl + ')';
+                    photo.style.backgroundImage = 'url("' + (d.photo || photoUrl) + '")';
                     photo.classList.remove('is-facility');
                     photo.innerHTML = '<span class="evidence-tag">' + d.id + '</span>';
                     document.getElementById('detailBadge').innerHTML = '<span class="badge-status status-' + d.status + '"><i class="ph-bold ' + s[1] + '"></i>' + s[0] + '</span>';
                     document.getElementById('detailDate').textContent = d.date;
-                    document.getElementById('detailTitle').textContent = categories[d.category] + (d.mine ? ' (Laporanmu)' : '');
+                    document.getElementById('detailTitle').textContent = categories[d.category] + (d.mine ? ' (Laporan Anda)' : '');
                     document.getElementById('detailAddress').textContent = d.address;
                     landmarkEl.textContent = d.landmark ? 'Patokan: ' + d.landmark : '';
                     landmarkEl.classList.toggle('d-none', !d.landmark);
@@ -478,7 +475,7 @@
                         const link = document.createElement('a');
                         link.href = detailUrl + '/' + d.id;
                         link.className = 'btn btn-sm btn-outline-primary flex-grow-1';
-                        link.textContent = 'Detail lengkap';
+                        link.textContent = 'Lihat detail';
                         actions.appendChild(link);
                     } else {
                         const login = document.createElement('a');
@@ -542,7 +539,7 @@
                 mineOnly.addEventListener('change', function () {
                     state.mine = mineOnly.checked;
                     if (state.mine) {
-                        // Otomatis buka tab Laporan saat melihat Laporan saya
+                        // Otomatis buka tab Laporan saat filter milik sendiri aktif
                         state.show = 'reports';
                         document.querySelectorAll('[data-show]').forEach(function (b) { b.classList.toggle('is-active', b.dataset.show === 'reports'); });
                     }

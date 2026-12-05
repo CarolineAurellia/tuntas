@@ -6,8 +6,8 @@
     $categoryName = $categories[$report['category']];
     $original = $report['duplicate_of'] ? ($reports[$report['duplicate_of']] ?? null) : null;
     $navigateUrl = 'https://www.google.com/maps/dir/?api=1&destination='.$report['lat'].','.$report['lng'];
-    $photo = $report['photo'] ? asset('images/hero.jpg') : null;
-    $proofUrl = ! empty($report['completion']['proof_file']) ? route('petugas.laporan.proof', $report['code']) : null;
+    $photo = $report['photo'];
+    $proofUrl = $report['proof'];
     $history = array_reverse($report['history']);
     $stepIndex = ['menunggu' => 0, 'diverifikasi' => 1, 'diproses' => 2, 'tuntas' => 3][$status] ?? null;
 
@@ -137,6 +137,32 @@
                         </dd>
                     </dl>
                 </section>
+
+                @if (! empty($report['volunteer_reviews']))
+                    <section class="dash-card">
+                        <h2 class="dash-title mb-1">Saran relawan</h2>
+                        <p class="text-caption text-secondary mb-3">Hanya sebagai bahan pertimbangan. Keputusan tetap di tangan Anda.</p>
+                        <ul class="list-unstyled d-flex flex-column gap-2 mb-0">
+                            @foreach ($report['volunteer_reviews'] as $review)
+                                <li class="d-flex align-items-start gap-2 small">
+                                    <i class="ph-bold {{ $review['verdict'] === 'layak' ? 'ph-thumbs-up' : 'ph-thumbs-down' }} mt-1" style="color: {{ $review['verdict'] === 'layak' ? 'var(--tn-primary)' : 'var(--tn-danger)' }};"></i>
+                                    <div>
+                                        <div class="fw-semibold">{{ $review['verdict'] === 'layak' ? 'Layak' : 'Tidak layak · '.$review['reason'] }}</div>
+                                        @if ($review['duplicate_code'])
+                                            <div class="text-secondary">Kemungkinan sama dengan {{ $review['duplicate_code'] }}</div>
+                                        @endif
+                                        @if ($review['suggested_category'])
+                                            <div class="text-secondary">Saran kategori: {{ $categories[$review['suggested_category']] ?? $review['suggested_category'] }}</div>
+                                        @endif
+                                        @if ($review['note'])
+                                            <div class="text-secondary">“{{ $review['note'] }}”</div>
+                                        @endif
+                                    </div>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </section>
+                @endif
             </div>
 
             {{-- ===== Kanan: panel aksi per langkah ===== --}}
@@ -203,20 +229,20 @@
                     @elseif ($status === 'diverifikasi')
                         <div class="step-eyebrow" style="color: #1E4F9A;">Tahap 2 dari 4 · Siap diproses</div>
                         <h2 id="actionTitle" class="dash-title mb-1">Mulai proses penanganan</h2>
-                        <p class="small text-secondary mb-3">Laporan sudah valid. Klik <strong>Mulai proses</strong> saat kamu berangkat atau mulai membersihkan lokasi.</p>
+                        <p class="small text-secondary mb-3">Laporan sudah valid. Tekan <strong>Mulai proses</strong> saat Anda berangkat ke lokasi.</p>
                         <a href="{{ $navigateUrl }}" target="_blank" rel="noopener" class="btn btn-outline-primary w-100 mb-2"><i class="ph-bold ph-navigation-arrow"></i>Buka navigasi ke lokasi</a>
 
                         <form method="POST" action="{{ route('petugas.laporan.update', $report['code']) }}">
                             @csrf
                             <input type="hidden" name="action" value="process">
                             <button type="submit" class="btn btn-step-process w-100"><i class="ph-bold ph-truck"></i>Mulai proses</button>
-                            <p class="text-caption text-secondary mb-0 mt-2">Setelah proses selesai, kamu wajib melampirkan foto bukti di tahap berikutnya agar laporan bisa berstatus Tuntas.</p>
+                            <p class="text-caption text-secondary mb-0 mt-2">Setelah dibersihkan, kirim foto bukti agar laporan berstatus Tuntas.</p>
                         </form>
 
                     @elseif ($status === 'diproses')
                         <div class="step-eyebrow" style="color: #9A4508;">Tahap 3 dari 4 · Wajib bukti untuk selesai</div>
                         <h2 id="actionTitle" class="dash-title mb-1">Selesaikan penanganan</h2>
-                        <p class="small text-secondary mb-3">Kalau sudah selesai menangani lokasi, lengkapi bukti di bawah ini agar laporan bisa ditandai <strong>Tuntas</strong>.</p>
+                        <p class="small text-secondary mb-3">Jika penanganan selesai, lengkapi bukti di bawah agar laporan ditandai <strong>Tuntas</strong>.</p>
 
                         <a href="{{ $navigateUrl }}" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm w-100 mb-3"><i class="ph-bold ph-navigation-arrow"></i>Navigasi ke lokasi</a>
 
@@ -279,9 +305,9 @@
 
                             <button type="submit" id="detailCompleteSubmit" class="btn btn-primary btn-proof-locked w-100">
                                 <i class="ph-bold ph-lock" id="detailCompleteIcon"></i>
-                                <span id="detailCompleteLabel">Lengkapi bukti dulu untuk selesai</span>
+                                <span id="detailCompleteLabel">Lengkapi bukti terlebih dahulu</span>
                             </button>
-                            <p class="text-caption text-secondary mb-0 mt-2">Pelapor mendapat +5 poin setelah tuntas. Kedua keterangan dihitung terpisah di statistik publik.</p>
+                            <p class="text-caption text-secondary mb-0 mt-2">Pelapor mendapat +5 poin. Kedua keterangan dihitung terpisah di statistik publik.</p>
                         </form>
 
                     @elseif ($status === 'tuntas')
@@ -309,7 +335,7 @@
                                 @endif
                             </div>
                         </div>
-                        <p class="text-caption text-secondary mb-0">Pelapor melihat alasan ini. Laporan ditolak tidak tampil di peta publik.</p>
+                        <p class="text-caption text-secondary mb-0">Pelapor dapat melihat alasan ini. Laporan yang ditolak tidak tampil di peta publik.</p>
                     @endif
                 </section>
 
@@ -417,7 +443,7 @@
                 const ready = hasPhoto && hasType;
                 submitBtn.classList.toggle('btn-proof-locked', !ready);
                 submitIcon.className = ready ? 'ph-bold ph-check-circle' : 'ph-bold ph-lock';
-                submitLabel.textContent = ready ? 'Kirim bukti & tandai selesai' : 'Lengkapi bukti dulu untuk selesai';
+                submitLabel.textContent = ready ? 'Kirim bukti & tandai selesai' : 'Lengkapi bukti terlebih dahulu';
             }
 
             input.addEventListener('change', function () {

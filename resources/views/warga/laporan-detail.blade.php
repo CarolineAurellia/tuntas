@@ -2,38 +2,14 @@
 @extends('layouts.warga', ['title' => $code.' - Tuntas'])
 
 @php
-    $catalog = config('demo.warga_reports', []);
-    $item = $catalog[$code] ?? null;
-
-    // Fallback bila membuka kode dari data peta lain yang belum ada di warga_reports
-    if (! $item) {
-        $item = [
-            'mine' => false,
-            'status' => 'diverifikasi',
-            'category' => 'Tumpukan sampah liar',
-            'title' => 'Laporan warga sekitar',
-            'address' => 'Kota Semarang',
-            'district' => 'Semarang Tengah',
-            'landmark' => 'Di tepi jalan umum',
-            'description' => 'Tumpukan sampah di ruang publik yang dilaporkan warga.',
-            'reported_at' => 'Baru-baru ini',
-            'supports' => 2,
-            'lat' => -6.9904,
-            'lng' => 110.4229,
-            'photo' => true,
-            'timeline' => [
-                ['status' => 'diverifikasi', 'time' => 'Baru-baru ini', 'unit' => 'Petugas Kebersihan', 'note' => 'Laporan sudah diverifikasi petugas.'],
-                ['status' => 'menunggu', 'time' => 'Sebelumnya', 'unit' => null, 'note' => 'Laporan terkirim.'],
-            ],
-        ];
-    }
-
+    // $item disiapkan ResidentController::show.
     $status = $item['status'];
     $isOwnReport = (bool) ($item['mine'] ?? false);
-    // Aturan PRD: tombol Dukung HANYA untuk laporan orang lain yang masih aktif ditangani (diverifikasi / diproses)
-    $canSupport = ! $isOwnReport && in_array($status, ['diverifikasi', 'diproses'], true);
+    // Aturan PRD: tombol Dukung hanya untuk laporan orang lain yang masih berjalan
+    $canSupport = $item['can_support'];
     $stepIndex = ['menunggu' => 0, 'diverifikasi' => 1, 'diproses' => 2, 'tuntas' => 3][$status] ?? null;
-    $photoUrl = ($item['photo'] ?? false) ? asset('images/hero.jpg') : null;
+    $photoUrl = $item['photo'];
+    $proofUrl = $item['proof'];
 
     $mapOptions = [
         'points' => [[
@@ -65,7 +41,7 @@
                     <span class="text-caption fw-semibold text-secondary">{{ $code }}</span>
                     <x-status-badge :status="$status" />
                     @if ($isOwnReport)
-                        <span class="badge-status badge-butter"><i class="ph-bold ph-user"></i>Laporan pribadimu</span>
+                        <span class="badge-status badge-butter"><i class="ph-bold ph-user"></i>Laporan Anda</span>
                     @else
                         <span class="badge-status status-menunggu"><i class="ph-bold ph-users"></i>Laporan warga sekitar</span>
                     @endif
@@ -95,7 +71,7 @@
                 <div class="d-flex flex-wrap align-items-start gap-3">
                     <span class="icon-circle status-ditolak flex-shrink-0"><i class="ph-bold ph-x-circle"></i></span>
                     <div class="flex-grow-1 min-w-0">
-                        <div class="text-caption fw-bold text-uppercase" style="color: var(--tn-danger); letter-spacing: .04em;">Laporan belum dapat ditangani</div>
+                        <div class="text-caption fw-bold text-uppercase" style="color: var(--tn-danger); letter-spacing: .04em;">Laporan belum bisa ditangani</div>
                         <h2 class="dash-title mb-1" style="color: var(--tn-danger);">{{ $item['reject']['reason'] }}</h2>
                         <p class="small mb-3" style="color: var(--tn-ink);">{{ $item['reject']['note'] }}</p>
                         @if ($isOwnReport)
@@ -118,7 +94,7 @@
                 </div>
                 @if ($isOwnReport)
                     <span class="badge-status status-tuntas py-1 px-3">
-                        <i class="ph-bold ph-coins"></i>+15 poin masuk ke akunmu
+                        <i class="ph-bold ph-coins"></i>+15 poin masuk ke akun Anda
                     </span>
                 @endif
             </section>
@@ -142,8 +118,8 @@
                                 </div>
                             </div>
                             <div class="col-12 col-sm-6">
-                                <div class="evidence-photo evidence-after">
-                                    <div class="text-center px-3">
+                                <div class="evidence-photo evidence-after" @if ($proofUrl) style="background-image: url('{{ $proofUrl }}');" @endif>
+                                    <div class="text-center px-3 {{ $proofUrl ? 'd-none' : '' }}">
                                         <i class="ph-fill ph-check-circle d-block mb-1" style="font-size: 2.5rem; color: var(--tn-primary);"></i>
                                         <span class="small fw-bold d-block" style="color: var(--tn-primary);">Lokasi sudah bersih</span>
                                         <span class="text-caption text-secondary">Bukti terverifikasi petugas</span>
@@ -161,7 +137,7 @@
                                 <span class="small fw-semibold d-block" style="color: var(--tn-ink);">Foto kurang jelas / gelap</span>
                             </div>
                         @endunless
-                        <span class="evidence-tag">{{ $isOwnReport ? 'Foto laporanmu' : 'Foto dari pelapor' }}</span>
+                        <span class="evidence-tag">{{ $isOwnReport ? 'Foto laporan Anda' : 'Foto dari pelapor' }}</span>
                     </div>
                 @endif
 
@@ -196,38 +172,53 @@
             {{-- ===== Kanan: Panel Status Kepemilikan / Dukungan + Riwayat Status ===== --}}
             <div class="col-lg-5 d-flex flex-column gap-3">
                 @if ($isOwnReport)
-                    <section class="dash-card" style="background: #FAFCF9;">
+                    <section class="dash-card" style="background: var(--tn-page);">
                         <div class="d-flex align-items-center gap-2 mb-2">
                             <i class="ph-bold ph-info" style="color: var(--tn-primary); font-size: 1.25rem;"></i>
-                            <h2 class="dash-title mb-0">Ini laporan pribadimu</h2>
+                            <h2 class="dash-title mb-0">Ini laporan Anda</h2>
                         </div>
                         @if ($status === 'tuntas')
-                            <p class="small text-secondary mb-0">Laporanmu sudah selesai ditangani petugas. Total <strong>+15 Eco Points</strong> (+10 saat diverifikasi dan +5 saat tuntas) sudah tercatat di akunmu.</p>
+                            <p class="small text-secondary mb-0">Laporan Anda sudah tuntas. Total <strong>+15 poin</strong> telah masuk ke akun Anda.</p>
                         @elseif ($status === 'ditolak')
-                            <p class="small text-secondary mb-0">Laporan yang ditolak tidak mengurangi poinmu. Kamu bisa memotret ulang dari jarak yang jelas lalu mengirim laporan baru.</p>
+                            <p class="small text-secondary mb-0">Poin Anda tidak berkurang. Silakan foto ulang dengan lebih jelas, lalu kirim laporan baru.</p>
                         @elseif ($status === 'menunggu')
-                            <p class="small text-secondary mb-0">Laporanmu sedang menunggu pemeriksaan petugas. Kamu akan mendapat <strong>+10 poin</strong> begitu dinyatakan valid.</p>
+                            <p class="small text-secondary mb-0">Laporan Anda sedang menunggu pemeriksaan petugas. Jika valid, Anda mendapat <strong>+10 poin</strong>.</p>
+                            @if ($item['can_delete'])
+                                <div class="border-top mt-3 pt-3" style="border-color: var(--tn-line) !important;">
+                                    <div class="fw-semibold small mb-1" style="color: var(--tn-ink);">Salah kirim?</div>
+                                    <p class="text-caption text-secondary mb-2">Salah kirim? Selama belum diperiksa, laporan dapat dihapus lalu dikirim ulang.</p>
+                                    <button type="button" class="btn btn-outline-danger btn-sm px-3" data-bs-toggle="modal" data-bs-target="#deleteReportModal" style="min-height: 40px;">
+                                        <i class="ph-bold ph-trash"></i>Hapus laporan ini
+                                    </button>
+                                </div>
+                            @endif
                         @else
-                            <p class="small text-secondary mb-0">Laporanmu sudah valid (<strong>+10 poin</strong> tercatat) dan sedang dalam antrean penyelesaian lapangan untuk tambahan <strong>+5 poin</strong>. Laporan milik sendiri tidak memiliki tombol dukung.</p>
+                            <p class="small text-secondary mb-0">Laporan Anda valid (<strong>+10 poin</strong> telah masuk). Anda akan mendapat <strong>+5 poin</strong> lagi setelah sampah dibersihkan.</p>
                         @endif
                     </section>
                 @elseif ($canSupport)
                     <section class="action-panel">
                         <div class="step-eyebrow">Kolaborasi warga</div>
-                        <h2 class="dash-title mb-1">Kamu melihat sampah ini juga?</h2>
-                        <p class="small text-secondary mb-3">Bantu dukung supaya laporan ini naik prioritas di antrean petugas, tanpa perlu mengirim laporan ganda.</p>
-                        <button type="button" class="btn btn-primary w-100" id="supportDetailBtn">
-                            <i class="ph-bold ph-hand-heart"></i><span>Dukung laporan ini</span>
-                        </button>
-                        <p class="text-caption text-secondary mb-0 mt-2">Satu akun hanya bisa mendukung sekali per laporan.</p>
+                        <h2 class="dash-title mb-1">Anda juga melihat sampah ini?</h2>
+                        <p class="small text-secondary mb-3">Dukung agar laporan ini lebih cepat ditangani, tanpa perlu melapor ulang.</p>
+                        @if ($item['supported'])
+                            <button type="button" class="btn btn-outline-primary w-100" disabled>
+                                <i class="ph-bold ph-check-circle"></i><span>Dukungan Anda tercatat</span>
+                            </button>
+                        @else
+                            <button type="button" class="btn btn-primary w-100" id="supportDetailBtn" data-url="{{ route('warga.laporan.support', $code) }}">
+                                <i class="ph-bold ph-hand-heart"></i><span>Dukung laporan ini</span>
+                            </button>
+                        @endif
+                        <p class="text-caption text-secondary mb-0 mt-2">Setiap akun hanya dapat mendukung satu kali.</p>
                     </section>
                 @else
-                    <section class="dash-card" style="background: #FAFCF9;">
+                    <section class="dash-card" style="background: var(--tn-page);">
                         <div class="d-flex align-items-center gap-2 mb-1">
                             <i class="ph-bold ph-check-circle" style="color: var(--tn-primary); font-size: 1.25rem;"></i>
                             <h2 class="dash-title mb-0">Sudah selesai ditangani</h2>
                         </div>
-                        <p class="small text-secondary mb-0">Laporan warga ini sudah tuntas dibersihkan petugas sehingga tombol dukungan sudah ditutup.</p>
+                        <p class="small text-secondary mb-0">Sampah sudah dibersihkan sehingga tidak perlu didukung lagi.</p>
                     </section>
                 @endif
 
@@ -251,6 +242,27 @@
             </div>
         </div>
     </div>
+    @if ($item['can_delete'])
+        <div class="modal fade" id="deleteReportModal" tabindex="-1" aria-labelledby="deleteReportTitle" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content rounded-5 border-0 p-2">
+                    <div class="modal-header border-0 pb-0">
+                        <h2 class="dash-title mb-0" id="deleteReportTitle">Hapus laporan {{ $code }}?</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="small text-secondary mb-3">Laporan ini akan dihapus dari daftar. Setelah itu, Anda dapat mengirim laporan yang benar.</p>
+                        <form method="POST" action="{{ route('warga.laporan.destroy', $code) }}" class="d-flex gap-2">
+                            @csrf
+                            @method('DELETE')
+                            <button type="button" class="btn btn-outline-primary" data-bs-dismiss="modal">Batal</button>
+                            <button type="submit" class="btn btn-danger flex-grow-1"><i class="ph-bold ph-trash"></i>Ya, hapus laporan</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    @endif
 @endsection
 
 @push('scripts')
@@ -264,16 +276,27 @@
             if (!btn) { return; }
             btn.addEventListener('click', function () {
                 if (btn.dataset.supported === '1') { return; }
-                btn.dataset.supported = '1';
-                const counter = document.getElementById('detailSupportCount');
-                const next = parseInt(counter.dataset.count, 10) + 1;
-                counter.dataset.count = String(next);
-                counter.textContent = next + ' warga';
-
-                btn.classList.remove('btn-primary');
-                btn.classList.add('btn-outline-primary');
                 btn.disabled = true;
-                btn.innerHTML = '<i class="ph-bold ph-check-circle"></i><span>Dukunganmu tercatat</span>';
+                fetch(btn.dataset.url, {
+                    method: 'POST',
+                    headers: { 'X-CSRF-TOKEN': @json(csrf_token()), 'Accept': 'application/json' },
+                })
+                    .then(function (response) { return response.json(); })
+                    .then(function (result) {
+                        if (!result.ok) { throw new Error(result.message); }
+                        btn.dataset.supported = '1';
+                        const counter = document.getElementById('detailSupportCount');
+                        counter.dataset.count = String(result.supports);
+                        counter.textContent = result.supports + ' warga';
+                        btn.classList.remove('btn-primary');
+                        btn.classList.add('btn-outline-primary');
+                        btn.innerHTML = '<i class="ph-bold ph-check-circle"></i><span>Dukungan Anda tercatat</span>';
+                        if (window.TuntasFx) { window.TuntasFx.burst(btn); }
+                    })
+                    .catch(function () {
+                        btn.disabled = false;
+                        btn.innerHTML = '<i class="ph-bold ph-arrow-clockwise"></i><span>Gagal, silakan coba lagi</span>';
+                    });
             });
         })();
     </script>

@@ -46,7 +46,7 @@
                             <i class="ph-bold ph-warning-circle"></i><span>{{ $errors->first('otp') ?: 'Masukkan 6 angka kode dari email.' }}</span>
                         </div>
 
-                        <button type="submit" class="btn btn-primary w-100 mt-4"><i class="ph-bold ph-shield-check"></i>Verifikasi dan aktifkan akun</button>
+                        <button type="submit" class="btn btn-primary w-100 mt-4"><i class="ph-bold ph-shield-check"></i>Aktifkan akun</button>
                     </form>
 
                     <form action="{{ route('register.otp.resend') }}" method="POST" class="d-flex flex-wrap align-items-center justify-content-center gap-1 mt-3">
