@@ -8,7 +8,7 @@
         ['url' => '/laporanku', 'pattern' => 'laporanku*', 'icon' => 'ph-clipboard-text', 'label' => 'Laporanku'],
         ['url' => '/poin', 'pattern' => 'poin*', 'icon' => 'ph-coins', 'label' => 'Poin & Hadiah'],
         ['url' => '/peringkat', 'pattern' => 'peringkat*', 'icon' => 'ph-trophy', 'label' => 'Peringkat'],
-        ['url' => '/profil', 'pattern' => 'profil*', 'icon' => 'ph-user', 'label' => 'Profil'],
+        ['url' => route('warga.profil'), 'pattern' => 'profil*', 'icon' => 'ph-user', 'label' => 'Profil'],
     ];
 @endphp
 <aside class="sidebar">
@@ -21,7 +21,15 @@
     </a>
 
     @foreach ($menu as $item)
-        @php $active = request()->is($item['pattern']); @endphp
+        @php
+            // Tab Peringkat ada di halaman Poin: nyalakan menu Peringkat, bukan Poin & Hadiah
+            $onRankingTab = request()->is('poin*') && request('tab') === 'peringkat';
+            $active = match ($item['pattern']) {
+                'poin*' => request()->is('poin*') && ! $onRankingTab,
+                'peringkat*' => request()->is('peringkat*') || $onRankingTab,
+                default => request()->is($item['pattern']),
+            };
+        @endphp
         <a href="{{ $item['url'] }}" class="nav-item-link {{ $active ? 'active' : '' }}">
             <i class="{{ $active ? 'ph-fill' : 'ph' }} {{ $item['icon'] }}"></i>
             <span>{{ $item['label'] }}</span>

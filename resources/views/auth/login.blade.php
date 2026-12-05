@@ -92,14 +92,14 @@
                     Klik tombol <strong>Pilih</strong> untuk mengisi email dan password secara otomatis:
                 </p>
 
-                <!-- Akun 1: Warga Tier 1 -->
+                <!-- Akun 1: warga baru -->
                 <div class="bg-white p-2 p-md-3 rounded-3 border mb-2 d-flex align-items-center justify-content-between gap-2" style="border-color: var(--tn-line) !important;">
                     <div class="overflow-hidden">
                         <div class="d-flex align-items-center gap-1 mb-1">
-                            <span class="badge-status status-tuntas py-0 px-2">Warga (Tier 1)</span>
+                            <span class="badge-status status-tuntas py-0 px-2">Warga baru</span>
                             <span class="small fw-semibold text-truncate">Budi Santoso</span>
                         </div>
-                        <div class="text-caption text-secondary text-truncate">warga@tuntas.test • 25 poin</div>
+                        <div class="text-caption text-secondary text-truncate">warga@tuntas.test · coba lapor dari awal</div>
                     </div>
                     <button type="button" 
                             class="btn btn-outline-primary btn-sm px-3 flex-shrink-0" 
@@ -108,14 +108,14 @@
                     </button>
                 </div>
 
-                <!-- Akun 2: Warga Tier 3 -->
+                <!-- Akun 2: warga aktif (sudah punya poin & gelar) -->
                 <div class="bg-white p-2 p-md-3 rounded-3 border mb-2 d-flex align-items-center justify-content-between gap-2" style="border-color: var(--tn-line) !important;">
                     <div class="overflow-hidden">
                         <div class="d-flex align-items-center gap-1 mb-1">
-                            <span class="badge-status badge-butter py-0 px-2">Warga (Tier 3)</span>
+                            <span class="badge-status badge-butter py-0 px-2">Warga aktif</span>
                             <span class="small fw-semibold text-truncate">Siti Rahmawati</span>
                         </div>
-                        <div class="text-caption text-secondary text-truncate">siti@tuntas.test • 180 poin</div>
+                        <div class="text-caption text-secondary text-truncate">siti@tuntas.test · lihat poin, hadiah, dan peringkat</div>
                     </div>
                     <button type="button" 
                             class="btn btn-outline-primary btn-sm px-3 flex-shrink-0" 
@@ -128,10 +128,10 @@
                 <div class="bg-white p-2 p-md-3 rounded-3 border mb-2 d-flex align-items-center justify-content-between gap-2" style="border-color: var(--tn-line) !important;">
                     <div class="overflow-hidden">
                         <div class="d-flex align-items-center gap-1 mb-1">
-                            <span class="badge-status status-diverifikasi py-0 px-2">Petugas</span>
+                            <span class="badge-status badge-primary py-0 px-2">Petugas</span>
                             <span class="small fw-semibold text-truncate">Hendra Setiawan</span>
                         </div>
-                        <div class="text-caption text-secondary text-truncate">petugas@tuntas.test • Petugas Lapangan</div>
+                        <div class="text-caption text-secondary text-truncate">petugas@tuntas.test · verifikasi dan tangani laporan</div>
                     </div>
                     <button type="button" 
                             class="btn btn-outline-primary btn-sm px-3 flex-shrink-0" 
@@ -144,10 +144,10 @@
                 <div class="bg-white p-2 p-md-3 rounded-3 border d-flex align-items-center justify-content-between gap-2" style="border-color: var(--tn-line) !important;">
                     <div class="overflow-hidden">
                         <div class="d-flex align-items-center gap-1 mb-1">
-                            <span class="badge-status badge-butter py-0 px-2">Relawan (Tier 4)</span>
+                            <span class="badge-status status-diverifikasi py-0 px-2">Relawan</span>
                             <span class="small fw-semibold text-truncate">Dewi Lestari</span>
                         </div>
-                        <div class="text-caption text-secondary text-truncate">relawan@tuntas.test • Saring Laporan</div>
+                        <div class="text-caption text-secondary text-truncate">relawan@tuntas.test · bisa menyaring laporan</div>
                     </div>
                     <button type="button" 
                             class="btn btn-outline-primary btn-sm px-3 flex-shrink-0" 

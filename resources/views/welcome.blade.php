@@ -204,7 +204,7 @@
                                 <span class="small fw-semibold text-white">Peringkat bulan ini</span>
                                 <span class="reward-gain">+15 poin</span>
                             </div>
-                            @foreach ([['sitirahma', 14, 100], ['dewi_relawan', 11, 79], ['arif.tmb', 9, 64]] as $row)
+                            @foreach ([['sitirahma', 5, 100], ['dewi_relawan', 4, 80], ['arif.tmb', 4, 80]] as $row)
                                 <div class="rank-row">
                                     <span class="rank-no {{ $loop->first ? 'is-first' : '' }}">{{ $loop->iteration }}</span>
                                     <div class="flex-grow-1 min-w-0">

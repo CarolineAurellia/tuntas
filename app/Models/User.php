@@ -105,4 +105,13 @@ class User extends Authenticatable
             default => null,
         };
     }
+
+    /**
+     * Alamat foto profil (hanya untuk pemiliknya), null jika belum ada foto.
+     * Nama file ikut di query supaya browser memuat foto baru setelah diganti.
+     */
+    public function avatarUrl(): ?string
+    {
+        return $this->avatar ? route('warga.profil.photo', ['v' => substr(md5($this->avatar), 0, 8)]) : null;
+    }
 }

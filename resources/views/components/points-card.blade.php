@@ -25,7 +25,7 @@
         </div>
 
         @if ($nextTier)
-            <div class="progress mb-2" role="progressbar" aria-label="Progres tier" aria-valuenow="{{ $progress }}" aria-valuemin="0" aria-valuemax="100"
+            <div class="progress mb-2" role="progressbar" aria-label="Progres gelar" aria-valuenow="{{ $progress }}" aria-valuemin="0" aria-valuemax="100"
                  style="height: .5rem; --bs-progress-bg: rgba(255, 255, 255, .2); --bs-progress-bar-bg: var(--tn-accent);">
                 <div class="progress-bar" style="width: {{ $progress }}%"></div>
             </div>
@@ -33,7 +33,7 @@
                 {{ $nextTier['points'] - $lifetimePoints }} poin lagi menuju <strong class="text-white">{{ $nextTier['title'] }}</strong>
             </div>
         @else
-            <div class="small" style="color: var(--tn-mint);">Kamu sudah di tier tertinggi.</div>
+            <div class="small" style="color: var(--tn-mint);">Kamu sudah di gelar tertinggi.</div>
         @endif
     </div>
 </div>

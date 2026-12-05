@@ -35,4 +35,12 @@ return [
         ],
     ],
 
+    // Analisis foto laporan (saran kategori). Kuota gratis Google AI Studio.
+    'gemini' => [
+        'key' => env('GEMINI_API_KEY'),
+        'model' => env('GEMINI_MODEL', 'gemini-3.5-flash-lite'),
+        'api_revision' => env('GEMINI_API_REVISION', '2026-05-20'),
+        'timeout' => (int) env('GEMINI_TIMEOUT', 15),
+    ],
+
 ];
