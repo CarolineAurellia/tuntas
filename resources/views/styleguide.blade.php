@@ -90,7 +90,6 @@
                     <option value="plastik">Sampah Plastik</option>
                     <option value="organik">Sampah Organik</option>
                     <option value="liar">Tumpukan Sampah Liar</option>
-                    <option value="lainnya">Lainnya</option>
                 </select>
                 <div class="form-text">Dideteksi otomatis oleh AI dari foto utama</div>
             </div>

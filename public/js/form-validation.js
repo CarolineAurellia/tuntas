@@ -42,6 +42,9 @@
 
     /** Tempat pesan: setelah grup radio, label foto, atau kolomnya sendiri. */
     function anchorOf(field) {
+        if (field.dataset.anchor && document.getElementById(field.dataset.anchor)) {
+            return document.getElementById(field.dataset.anchor);
+        }
         if (field.type === 'radio') {
             return field.closest('[data-field-group]') || field.parentElement;
         }

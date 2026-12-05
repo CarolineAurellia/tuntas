@@ -1,46 +1,41 @@
 @extends('layouts.petugas', ['title' => 'Ringkasan - Tuntas'])
 
+{{--
+    Ringkasan petugas, mengikuti referensi Stitch "Dashboard Petugas":
+    angka beban kerja di atas, lalu antrean (kiri) + panel aksi cepat (kanan, layar lebar saja).
+    Di HP baris antrean langsung membuka halaman detail, jadi tidak ada panel kosong.
+--}}
+
 @php
-    // ===== Data contoh. Nanti diganti dengan query laporan di wilayah unit petugas. =====
-    $unit = 'UPT Kebersihan Tembalang';
+    // ===== Data contoh dari config/demo.php (lewat PetugasReportController). Nanti diganti query laporan unit. =====
+    $categoryNames = \App\Http\Controllers\ReportAnalysisController::CATEGORIES;
+    $statuses = array_column($reports, 'status');
+    $countOf = fn (string $status): int => count(array_keys($statuses, $status, true));
 
-    // Antrean kerja unit, urut sesuai alur status
-    $todo = [
-        ['status' => 'menunggu', 'count' => 14, 'action' => 'Perlu dicek'],
-        ['status' => 'diverifikasi', 'count' => 6, 'action' => 'Siap diproses'],
-        ['status' => 'diproses', 'count' => 9, 'action' => 'Perlu foto bukti'],
+    // Antrean: yang masih perlu dikerjakan, dukungan warga terbanyak di atas
+    $queue = array_values(array_filter($reports, fn (array $r): bool => in_array($r['status'], ['menunggu', 'diverifikasi'], true)));
+    usort($queue, fn (array $a, array $b): int => [$b['supports'], $b['reported_at']] <=> [$a['supports'], $a['reported_at']]);
+    $selected = $queue[0]['code'] ?? null;
+
+    $kpis = [
+        ['status' => 'menunggu', 'label' => 'Perlu dicek', 'hint' => 'Langkah 1 · Valid atau tolak', 'icon' => 'ph-bell-ringing', 'dark' => true],
+        ['status' => 'diverifikasi', 'label' => 'Perlu kirim bukti', 'hint' => 'Langkah 2 · Tangani di lapangan', 'icon' => 'ph-broom', 'dark' => false],
+        ['status' => 'tuntas', 'label' => 'Sudah selesai', 'hint' => 'Langkah 3 · Ada foto bukti', 'icon' => 'ph-check-fat', 'dark' => false],
     ];
 
-    // Laporan yang sedang ditangani petugas ini
-    $myTasks = [
-        ['code' => 'TN-20261130-0011', 'title' => 'Sampah berserakan di halte', 'place' => 'Jl. Ngesrep Timur', 'status' => 'diproses'],
-        ['code' => 'TN-20261130-0015', 'title' => 'Tempat sampah umum rusak', 'place' => 'Taman Undip', 'status' => 'diverifikasi'],
+    $filters = [
+        'semua' => ['label' => 'Semua', 'count' => count($queue)],
+        'menunggu' => ['label' => 'Perlu dicek', 'count' => $countOf('menunggu')],
+        'diverifikasi' => ['label' => 'Perlu bukti', 'count' => $countOf('diverifikasi')],
     ];
 
-    $latestReports = [
-        ['code' => 'TN-20261201-0018', 'category' => 'Sampah di saluran air', 'place' => 'Tembalang', 'date' => '1 Des, 08.14', 'supports' => 7, 'status' => 'menunggu', 'duplicate' => null],
-        ['code' => 'TN-20261201-0017', 'category' => 'Tumpukan sampah liar', 'place' => 'Bulusan', 'date' => '1 Des, 07.52', 'supports' => 3, 'status' => 'menunggu', 'duplicate' => 'TN-20261130-0009'],
-        ['code' => 'TN-20261130-0015', 'category' => 'Tempat sampah umum rusak', 'place' => 'Tembalang', 'date' => '30 Nov, 16.20', 'supports' => 1, 'status' => 'diverifikasi', 'duplicate' => null],
-        ['code' => 'TN-20261130-0011', 'category' => 'Sampah berserakan di fasilitas umum', 'place' => 'Sumurboto', 'date' => '30 Nov, 10.03', 'supports' => 12, 'status' => 'diproses', 'duplicate' => null],
-        ['code' => 'TN-20261129-0007', 'category' => 'Tumpukan sampah liar', 'place' => 'Kramas', 'date' => '29 Nov, 14.45', 'supports' => 4, 'status' => 'tuntas', 'duplicate' => null],
-    ];
-
-    // Koordinat laporan aktif di wilayah unit (untuk peta sebaran)
-    $coordinates = [
-        'TN-20261201-0018' => [-7.0516, 110.4381], 'TN-20261201-0017' => [-7.0470, 110.4420],
-        'TN-20261130-0015' => [-7.0560, 110.4330], 'TN-20261130-0011' => [-7.0440, 110.4300],
-    ];
-    $mapPoints = [];
-    foreach ($latestReports as $report) {
-        if (isset($coordinates[$report['code']])) {
-            $mapPoints[] = [
-                'id' => $report['code'], 'lat' => $coordinates[$report['code']][0], 'lng' => $coordinates[$report['code']][1],
-                'status' => $report['status'], 'title' => $report['category'],
-                'meta' => $report['code'].' · '.$report['place'].' · '.$report['supports'].' dukungan',
-                'url' => '/petugas/laporan/'.$report['code'],
-            ];
-        }
-    }
+    // Titik laporan aktif untuk peta sebaran
+    $mapPoints = array_map(fn (array $r): array => [
+        'id' => $r['code'], 'lat' => $r['lat'], 'lng' => $r['lng'],
+        'status' => $r['status'], 'title' => $categoryNames[$r['category']],
+        'meta' => $r['code'].' · '.$r['kelurahan'].' · '.$r['supports'].' dukungan',
+        'url' => route('petugas.laporan.show', $r['code']),
+    ], $queue);
 
     $stats = [
         ['label' => 'Baru hari ini', 'value' => 6],
@@ -48,15 +43,6 @@
         ['label' => 'Ditolak bulan ini', 'value' => 8],
         ['label' => 'Rata-rata respons', 'value' => '5 jam'],
     ];
-
-    $categories = [
-        ['name' => 'Tumpukan sampah liar', 'count' => 38],
-        ['name' => 'Sampah di saluran air/sungai', 'count' => 27],
-        ['name' => 'Sampah berserakan di fasilitas umum', 'count' => 19],
-        ['name' => 'Tempat sampah umum rusak', 'count' => 11],
-        ['name' => 'Lainnya', 'count' => 5],
-    ];
-    $maxCategory = max(array_column($categories, 'count'));
 @endphp
 
 @push('head')
@@ -66,174 +52,189 @@
 @section('content')
     <div class="app-content">
         {{-- Judul + cakupan unit --}}
-        <header class="page-head d-flex flex-wrap align-items-end justify-content-between gap-3 mb-3 mb-lg-4">
-            <div>
-                <div class="small text-secondary mb-1">{{ now()->locale('id')->translatedFormat('l, j F') }}</div>
-                <h1 class="page-title mb-0">Ringkasan</h1>
-            </div>
-            <div class="profile-chip">
-                <span class="greet-avatar">{{ substr(auth()->user()->name, 0, 1) }}</span>
-                <span class="d-flex flex-column lh-sm">
-                    <span class="fw-bold" style="color: var(--tn-ink);">{{ auth()->user()->name }}</span>
-                    <span class="text-caption text-secondary"><i class="ph ph-buildings"></i> {{ $unit }}</span>
-                </span>
-            </div>
+        <header class="mb-3 mb-lg-4">
+            <h1 class="page-title mb-1">Antrean tugas</h1>
+            <p class="small text-secondary mb-0">
+                <i class="ph ph-buildings"></i> {{ $unit }} · Kec. {{ config('demo.unit.district') }} · {{ now()->locale('id')->translatedFormat('l, j F') }}
+            </p>
         </header>
 
-        <div class="row g-3 g-lg-4">
-            {{-- 1. Perlu tindakan (paling menonjol) --}}
-            <section class="col-12 order-1">
-                <div class="dash-card" style="border-color: var(--tn-primary);">
-                    <h2 class="dash-title mb-3">Perlu tindakan</h2>
-                    <div class="row g-2">
-                        @foreach ($todo as $item)
-                            <div class="col-md-4">
-                                <a href="/petugas/laporan?status={{ $item['status'] }}" class="report-row h-100">
-                                    <span class="stat-number">{{ $item['count'] }}</span>
-                                    <div class="flex-grow-1">
-                                        <div class="fw-semibold">{{ $item['action'] }}</div>
-                                        <x-status-badge :status="$item['status']" />
-                                    </div>
-                                    <i class="ph ph-caret-right text-secondary"></i>
-                                </a>
-                            </div>
+        @if (session('status'))
+            <div class="alert rounded-4 d-flex align-items-center gap-2 border-0 bg-mint text-primary fw-semibold" role="status">
+                <i class="ph-bold ph-check-circle"></i>{{ session('status') }}
+            </div>
+        @endif
+        @error('action')
+            <div class="alert rounded-4 d-flex align-items-center gap-2 border-0 fw-semibold" style="background: #FDE7E5; color: #7E1912;" role="alert">
+                <i class="ph-bold ph-warning-circle"></i>{{ $message }}
+            </div>
+        @enderror
+
+        {{-- 1. Perlu tindakan: tiga angka beban kerja, masing-masing bisa diklik --}}
+        <section aria-labelledby="todoTitle" class="mb-3 mb-lg-4">
+            <h2 id="todoTitle" class="visually-hidden">Perlu tindakan</h2>
+            <div class="row g-2 g-md-3">
+                @foreach ($kpis as $kpi)
+                    <div class="col-md-4 {{ $loop->first ? 'col-12' : 'col-6' }}">
+                        <a href="{{ route('petugas.laporan', ['status' => $kpi['status']]) }}" class="kpi-tile {{ $kpi['dark'] ? 'is-dark' : '' }}">
+                            <span class="d-flex flex-column min-w-0">
+                                <span class="kpi-label">{{ $kpi['label'] }}</span>
+                                <span class="kpi-value">{{ $countOf($kpi['status']) }}</span>
+                                <span class="kpi-hint">{{ $kpi['hint'] }}</span>
+                            </span>
+                            <span class="kpi-icon"><i class="ph-bold {{ $kpi['icon'] }}"></i></span>
+                        </a>
+                    </div>
+                @endforeach
+            </div>
+        </section>
+
+        <div class="row g-3 g-lg-4 align-items-start">
+            {{-- 2. Antrean: dukungan terbanyak di atas --}}
+            <section class="col-lg-7" aria-labelledby="queueTitle">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                    <div>
+                        <h2 id="queueTitle" class="dash-title">Perlu tindakan</h2>
+                        <div class="text-caption text-secondary">Urut dari dukungan warga terbanyak</div>
+                    </div>
+                    <div class="d-flex flex-wrap gap-1" role="group" aria-label="Saring antrean">
+                        @foreach ($filters as $value => $filter)
+                            <button type="button" class="queue-filter {{ $value === 'semua' ? 'is-active' : '' }}" data-filter="{{ $value }}" aria-pressed="{{ $value === 'semua' ? 'true' : 'false' }}">
+                                {{ $filter['label'] }} <span class="tabular-nums">{{ $filter['count'] }}</span>
+                            </button>
                         @endforeach
                     </div>
                 </div>
+
+                <ol class="queue-list list-unstyled mb-2" id="queueList">
+                    @forelse ($queue as $report)
+                        <li data-status="{{ $report['status'] }}">
+                            <a href="{{ route('petugas.laporan.show', $report['code']) }}" class="queue-row {{ $report['code'] === $selected ? 'is-selected' : '' }}" data-select="{{ $report['code'] }}" aria-current="{{ $report['code'] === $selected ? 'true' : 'false' }}">
+                                <span class="queue-thumb" @if ($report['photo']) style="background-image: url('{{ asset('images/hero.jpg') }}');" @endif>
+                                    @unless ($report['photo'])<i class="ph ph-image"></i>@endunless
+                                </span>
+                                <span class="min-w-0 flex-grow-1 d-flex flex-column gap-1">
+                                    <span class="d-flex align-items-center justify-content-between gap-2">
+                                        <span class="text-caption text-secondary text-truncate">{{ $report['code'] }}<span class="d-none d-sm-inline"> · {{ $report['reported_label'] }}</span></span>
+                                        <x-status-badge :status="$report['status']" />
+                                    </span>
+                                    <span class="queue-title">{{ $categoryNames[$report['category']] }}</span>
+                                    <span class="d-flex align-items-center gap-3 text-caption text-secondary min-w-0">
+                                        <span class="officer-supports {{ $report['supports'] >= 5 ? 'is-high' : '' }} flex-shrink-0"><i class="ph-bold ph-hand-heart"></i>{{ $report['supports'] }} dukungan</span>
+                                        @if ($report['duplicate_of'] && $report['status'] === 'menunggu')
+                                            <span class="text-truncate" style="color: var(--tn-danger);"><i class="ph-bold ph-copy"></i> Mungkin duplikat</span>
+                                        @else
+                                            <span class="text-truncate"><i class="ph ph-map-pin"></i> {{ $report['kelurahan'] }}</span>
+                                        @endif
+                                    </span>
+                                </span>
+                                <i class="ph ph-caret-right text-secondary queue-caret"></i>
+                            </a>
+                        </li>
+                    @empty
+                        <li class="dash-card text-center small text-secondary">Antrean kosong. Semua laporan di wilayahmu sudah ditangani.</li>
+                    @endforelse
+                </ol>
+                <a href="{{ route('petugas.laporan', ['status' => 'semua']) }}" class="dash-link small text-wrap">Lihat semua laporan, termasuk yang selesai dan ditolak <i class="ph-bold ph-arrow-right"></i></a>
             </section>
 
-            {{-- 3. Peta sebaran (HP: setelah laporan terbaru) --}}
-            <section class="col-lg-8 order-4 order-lg-2">
-                <div class="dash-card h-100 d-flex flex-column gap-3">
-                    <div class="d-flex align-items-center justify-content-between">
+            {{-- 3. Panel aksi cepat (layar lebar). Satu panel per laporan, yang tampil mengikuti baris terpilih. --}}
+            <div class="col-lg-5 d-flex flex-column gap-3">
+                <aside class="d-none d-lg-block" aria-label="Aksi cepat laporan terpilih">
+                    @foreach ($queue as $report)
+                        @php($isWaiting = $report['status'] === 'menunggu')
+                        <div class="triage-panel" data-panel="{{ $report['code'] }}" @if ($report['code'] !== $selected) hidden @endif>
+                            <div class="d-flex align-items-start justify-content-between gap-2">
+                                <div class="min-w-0">
+                                    <div class="text-caption fw-semibold" style="color: var(--tn-primary);">{{ $report['code'] }}</div>
+                                    <h3 class="dash-title text-truncate">{{ $categoryNames[$report['category']] }}</h3>
+                                </div>
+                                <x-status-badge :status="$report['status']" />
+                            </div>
+
+                            <div class="evidence-photo triage-photo" @if ($report['photo']) style="background-image: url('{{ asset('images/hero.jpg') }}');" @endif>
+                                @unless ($report['photo'])
+                                    <span class="small fw-semibold d-flex align-items-center gap-2"><i class="ph ph-image fs-4"></i>Pelapor tidak melampirkan foto</span>
+                                @endunless
+                                <span class="evidence-tag">Foto warga · {{ $report['reported_label'] }}</span>
+                            </div>
+
+                            <div class="triage-info">
+                                <div class="fw-semibold" style="color: var(--tn-ink);"><i class="ph ph-map-pin"></i> {{ $report['address'] }}</div>
+                                <div class="small text-secondary">Patokan: {{ $report['landmark'] }}</div>
+                                <div class="small mt-1" style="color: var(--tn-ink);">“{{ $report['description'] }}”</div>
+                                <div class="text-caption fw-semibold mt-1" style="color: var(--tn-primary);">{{ $report['supports'] }} dukungan · dilaporkan {{ '@'.$report['reporter']['username'] }}</div>
+                            </div>
+
+                            @if ($report['duplicate_of'] && $isWaiting)
+                                <div class="dup-flag small">
+                                    <i class="ph-bold ph-copy"></i>
+                                    <span>Lokasi dan kategori mirip <strong>{{ $report['duplicate_of'] }}</strong>. Cek dulu sebelum memutuskan.</span>
+                                </div>
+                            @endif
+
+                            <div>
+                                <div class="step-eyebrow">{{ $isWaiting ? 'Langkah 1 dari 3 · Cek laporan' : 'Langkah 2 dari 3 · Tangani & kirim bukti' }}</div>
+                                @if ($isWaiting)
+                                    <div class="d-flex gap-2">
+                                        <form method="POST" action="{{ route('petugas.laporan.update', $report['code']) }}" class="flex-grow-1">
+                                            @csrf
+                                            <input type="hidden" name="action" value="verify">
+                                            <input type="hidden" name="from" value="list">
+                                            <button type="submit" class="btn btn-primary w-100"><i class="ph-bold ph-check-circle"></i>Valid</button>
+                                        </form>
+                                        <a href="{{ route('petugas.laporan.show', ['code' => $report['code'], 'aksi' => 'tolak']) }}#actionTitle" class="btn btn-outline-danger flex-grow-1"><i class="ph-bold ph-x-circle"></i>Tolak…</a>
+                                    </div>
+                                    <p class="text-caption text-secondary mb-0 mt-2">Valid memberi pelapor +10 poin. Tolak membuka pilihan alasan.</p>
+                                @else
+                                    <a href="{{ route('petugas.laporan.show', $report['code']) }}#actionTitle" class="btn btn-primary w-100"><i class="ph-bold ph-camera"></i>Kirim bukti selesai</a>
+                                    <p class="text-caption text-secondary mb-0 mt-2">
+                                        {{ $report['handler'] ? 'Ditangani '.$report['handler'].'. ' : '' }}Setelah dibersihkan, unggah foto bukti. Pelapor mendapat +5 poin.
+                                    </p>
+                                @endif
+                            </div>
+
+                            <a href="{{ route('petugas.laporan.show', $report['code']) }}" class="dash-link small text-wrap align-self-start">Buka detail lengkap & riwayat <i class="ph-bold ph-arrow-right"></i></a>
+                        </div>
+                    @endforeach
+                </aside>
+
+                {{-- 5. Bulan ini --}}
+                <section aria-labelledby="monthTitle">
+                    <div class="dash-card">
+                        <h2 id="monthTitle" class="dash-title mb-3">Bulan ini</h2>
+                        <div class="row g-2">
+                            @foreach ($stats as $stat)
+                                <div class="col-6">
+                                    <div class="rounded-4 p-3 h-100" style="background: var(--tn-page);">
+                                        <div class="stat-number" style="font-size: 1.5rem;">{{ $stat['value'] }}</div>
+                                        <div class="text-caption text-secondary">{{ $stat['label'] }}</div>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            {{-- 4. Peta sebaran --}}
+            <section class="col-12">
+                <div class="dash-card d-flex flex-column gap-3">
+                    <div class="d-flex align-items-center justify-content-between gap-2">
                         <h2 class="dash-title">Peta sebaran</h2>
                         <div class="d-flex flex-wrap gap-1">
-                            @foreach (['menunggu', 'diverifikasi', 'diproses'] as $status)
+                            @foreach (['menunggu', 'diverifikasi'] as $status)
                                 <x-status-badge :status="$status" />
                             @endforeach
                         </div>
                     </div>
-                    <div class="dash-map" style="height: 16rem;">
+                    <div class="dash-map flex-grow-1" style="height: 20rem;">
                         <div id="unitMap" class="w-100 h-100" role="region" aria-label="Peta laporan aktif di wilayah {{ $unit }}"></div>
                         <span class="map-chip chip-brand"><i class="ph-bold ph-map-pin"></i>{{ count($mapPoints) }} laporan aktif di wilayahmu</span>
                     </div>
                 </div>
             </section>
 
-            {{-- 2. Tugasmu --}}
-            <section class="col-lg-4 order-2 order-lg-3">
-                <div class="dash-card h-100 d-flex flex-column gap-3">
-                    <div class="d-flex align-items-center justify-content-between">
-                        <h2 class="dash-title">Tugasmu</h2>
-                        <span class="chip-white bg-mint">{{ count($myTasks) }} aktif</span>
-                    </div>
-                    @foreach ($myTasks as $task)
-                        <div class="report-row flex-column align-items-stretch gap-2" data-map="unitMap" data-pin="{{ $task['code'] }}">
-                            <div class="d-flex justify-content-between align-items-center gap-2">
-                                <span class="text-caption text-secondary">{{ $task['code'] }}</span>
-                                <x-status-badge :status="$task['status']" />
-                            </div>
-                            <div>
-                                <div class="report-row-title">{{ $task['title'] }}</div>
-                                <div class="small text-secondary"><i class="ph ph-map-pin"></i> {{ $task['place'] }}</div>
-                            </div>
-                            <a href="/petugas/laporan/{{ $task['code'] }}" class="btn btn-outline-primary w-100">Lanjutkan<i class="ph-bold ph-arrow-right"></i></a>
-                        </div>
-                    @endforeach
-                </div>
-            </section>
-
-            {{-- 4. Laporan terbaru --}}
-            <section class="col-lg-8 order-3 order-lg-4">
-                <div class="dash-card">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h2 class="dash-title">Laporan terbaru</h2>
-                        <a href="/petugas/laporan" class="dash-link">Lihat semua</a>
-                    </div>
-
-                    {{-- Desktop: tabel --}}
-                    <div class="table-responsive d-none d-md-block">
-                        <table class="table align-middle mb-0 small">
-                            <thead>
-                                <tr class="text-secondary">
-                                    <th class="fw-semibold">Nomor</th>
-                                    <th class="fw-semibold">Kategori</th>
-                                    <th class="fw-semibold">Kelurahan</th>
-                                    <th class="fw-semibold text-center">Dukungan</th>
-                                    <th class="fw-semibold">Status</th>
-                                    <th></th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach ($latestReports as $report)
-                                    <tr data-map="unitMap" data-pin="{{ $report['code'] }}">
-                                        <td>
-                                            <div class="fw-semibold text-nowrap">{{ $report['code'] }}</div>
-                                            <div class="text-caption text-secondary">{{ $report['date'] }}</div>
-                                        </td>
-                                        <td>
-                                            {{ $report['category'] }}
-                                            @if ($report['duplicate'])
-                                                <div class="text-caption" style="color: var(--tn-danger);"><i class="ph-bold ph-copy"></i> Kemungkinan duplikat dari {{ $report['duplicate'] }}</div>
-                                            @endif
-                                        </td>
-                                        <td>{{ $report['place'] }}</td>
-                                        <td class="text-center">{{ $report['supports'] }}</td>
-                                        <td class="text-nowrap"><x-status-badge :status="$report['status']" /></td>
-                                        <td class="text-end"><a href="/petugas/laporan/{{ $report['code'] }}" class="fw-semibold">Detail</a></td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-
-                    {{-- HP: kartu --}}
-                    <div class="d-md-none d-flex flex-column gap-2">
-                        @foreach ($latestReports as $report)
-                            <a href="/petugas/laporan/{{ $report['code'] }}" class="report-row flex-column align-items-stretch gap-1">
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <span class="text-caption text-secondary">{{ $report['code'] }}</span>
-                                    <x-status-badge :status="$report['status']" />
-                                </div>
-                                <div class="report-row-title">{{ $report['category'] }}</div>
-                                <div class="small text-secondary">{{ $report['place'] }} · {{ $report['date'] }} · {{ $report['supports'] }} dukungan</div>
-                                @if ($report['duplicate'])
-                                    <div class="text-caption" style="color: var(--tn-danger);"><i class="ph-bold ph-copy"></i> Kemungkinan duplikat dari {{ $report['duplicate'] }}</div>
-                                @endif
-                            </a>
-                        @endforeach
-                    </div>
-                </div>
-            </section>
-
-            {{-- 5. Bulan ini --}}
-            <section class="col-lg-4 order-5">
-                <div class="dash-card h-100">
-                    <h2 class="dash-title mb-3">Bulan ini</h2>
-                    <div class="row g-2 mb-4">
-                        @foreach ($stats as $stat)
-                            <div class="col-6">
-                                <div class="rounded-4 p-3 h-100" style="background: var(--tn-page);">
-                                    <div class="stat-number" style="font-size: 1.5rem;">{{ $stat['value'] }}</div>
-                                    <div class="text-caption text-secondary">{{ $stat['label'] }}</div>
-                                </div>
-                            </div>
-                        @endforeach
-                    </div>
-                    <div class="small fw-semibold mb-2" style="color: var(--tn-ink);">Per kategori</div>
-                    @foreach ($categories as $category)
-                        <div class="mb-2">
-                            <div class="d-flex justify-content-between small mb-1">
-                                <span class="text-truncate me-2">{{ $category['name'] }}</span>
-                                <span class="fw-semibold">{{ $category['count'] }}</span>
-                            </div>
-                            <div class="progress" role="progressbar" aria-label="{{ $category['name'] }}" aria-valuenow="{{ $category['count'] }}" aria-valuemin="0" aria-valuemax="{{ $maxCategory }}" style="height: .5rem;">
-                                <div class="progress-bar" style="width: {{ round($category['count'] / $maxCategory * 100) }}%"></div>
-                            </div>
-                        </div>
-                    @endforeach
-                </div>
-            </section>
         </div>
     </div>
 @endsection
@@ -243,5 +244,54 @@
     <script src="{{ asset('js/tuntas-map.js') }}?v={{ filemtime(public_path('js/tuntas-map.js')) }}"></script>
     <script>
         TuntasMap.create('unitMap', { points: @json($mapPoints) });
+
+        (function () {
+            const wide = window.matchMedia('(min-width: 992px)');
+            const rows = document.querySelectorAll('[data-select]');
+
+            function select(code) {
+                rows.forEach(function (row) {
+                    const on = row.dataset.select === code;
+                    row.classList.toggle('is-selected', on);
+                    row.setAttribute('aria-current', on ? 'true' : 'false');
+                });
+                document.querySelectorAll('[data-panel]').forEach(function (panel) {
+                    panel.hidden = panel.dataset.panel !== code;
+                });
+            }
+
+            // Layar lebar: klik baris memilih laporan di panel kanan. HP: tetap membuka halaman detail.
+            rows.forEach(function (row) {
+                row.addEventListener('click', function (event) {
+                    if (!wide.matches) {
+                        return;
+                    }
+                    event.preventDefault();
+                    select(row.dataset.select);
+                });
+            });
+
+            // Saring antrean; panel ikut pindah ke baris pertama yang masih tampil
+            document.querySelectorAll('[data-filter]').forEach(function (button) {
+                button.addEventListener('click', function () {
+                    const filter = button.dataset.filter;
+                    document.querySelectorAll('[data-filter]').forEach(function (other) {
+                        other.classList.toggle('is-active', other === button);
+                        other.setAttribute('aria-pressed', other === button ? 'true' : 'false');
+                    });
+                    let first = null;
+                    document.querySelectorAll('#queueList > li[data-status]').forEach(function (item) {
+                        const show = filter === 'semua' || item.dataset.status === filter;
+                        item.hidden = !show;
+                        if (show && !first) {
+                            first = item.querySelector('[data-select]').dataset.select;
+                        }
+                    });
+                    if (first) {
+                        select(first);
+                    }
+                });
+            });
+        })();
     </script>
 @endpush

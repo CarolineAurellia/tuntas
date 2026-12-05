@@ -65,7 +65,7 @@ return [
     |
     */
 
-    'timezone' => 'UTC',
+    'timezone' => 'Asia/Jakarta', // WIB, aplikasi untuk Kota Semarang
 
     /*
     |--------------------------------------------------------------------------

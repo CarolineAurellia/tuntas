@@ -38,13 +38,16 @@
         'url' => route('warga.laporan.show', $item['code']),
     ], $nearby);
 
-    $leaders = [
-        ['username' => 'sitirahma', 'done' => 14],
-        ['username' => 'dewi_relawan', 'done' => 11],
-        ['username' => 'arif.tmb', 'done' => 9],
-    ];
-    $myRank = 12;
-    $myDone = 3;
+    // Peringkat bulan ini dari data yang sama dengan halaman Peringkat (config/demo.php)
+    $me = $user->username ?? $user->name;
+    $board = config('demo.leaderboard');
+    if (! in_array($me, array_column($board, 'username'), true)) {
+        $board[] = ['username' => $me, 'points' => $user->lifetime_points ?? 0, 'done' => config('demo.new_resident_done')];
+    }
+    usort($board, fn (array $a, array $b): int => [$b['done']['bulan'], $b['points']] <=> [$a['done']['bulan'], $a['points']]);
+    $leaders = array_map(fn (array $l): array => ['username' => $l['username'], 'done' => $l['done']['bulan']], array_slice($board, 0, 3));
+    $myRank = array_search($me, array_column($board, 'username'), true) + 1;
+    $myDone = $board[$myRank - 1]['done']['bulan'];
 @endphp
 
 @push('head')
@@ -66,8 +69,8 @@
                 <div class="small text-secondary mb-1">{{ now()->locale('id')->translatedFormat('l, j F') }} · <i class="ph ph-map-pin"></i> {{ $district }}</div>
                 <h1 class="page-title mb-0">Halo, {{ $firstName }}</h1>
             </div>
-            <a href="/profil" class="profile-chip text-decoration-none">
-                <span class="greet-avatar">{{ substr($user->username ?? $user->name, 0, 1) }}</span>
+            <a href="{{ route('warga.profil') }}" class="profile-chip text-decoration-none">
+                <x-user-avatar :user="$user" class="greet-avatar" />
                 <span class="d-flex flex-column lh-sm">
                     <span class="fw-bold" style="color: var(--tn-ink);">{{ $user->username ?? $user->name }}</span>
                     <span class="text-caption" style="color: var(--tn-butter-ink);"><i class="ph-fill ph-medal"></i> {{ $user->tierTitle() }}</span>
@@ -92,15 +95,15 @@
                     <div>
                         @if ($nextTier)
                             <div class="d-flex justify-content-between small mb-2">
-                                <span class="text-mint">Progres tier · {{ $progress }}%</span>
+                                <span class="text-mint">Progres gelar · {{ $progress }}%</span>
                                 <span class="text-accent fw-semibold">{{ $nextTier['points'] - $lifetime }} poin lagi</span>
                             </div>
-                            <div class="progress mb-2" role="progressbar" aria-label="Progres tier" aria-valuenow="{{ $progress }}" aria-valuemin="0" aria-valuemax="100" style="height: .5rem; --bs-progress-bg: rgba(255,255,255,.15); --bs-progress-bar-bg: var(--tn-accent);">
+                            <div class="progress mb-2" role="progressbar" aria-label="Progres gelar" aria-valuenow="{{ $progress }}" aria-valuemin="0" aria-valuemax="100" style="height: .5rem; --bs-progress-bg: rgba(255,255,255,.15); --bs-progress-bar-bg: var(--tn-accent);">
                                 <div class="progress-bar" style="width: {{ $progress }}%"></div>
                             </div>
                             <div class="small text-mint">Menuju <strong class="text-white">{{ $nextTier['title'] }}</strong></div>
                         @else
-                            <div class="small text-mint">Kamu sudah di tier tertinggi.</div>
+                            <div class="small text-mint">Kamu sudah di gelar tertinggi.</div>
                         @endif
                     </div>
                 </a>
@@ -259,7 +262,13 @@
                         <span class="leader-me-rank">#{{ $myRank }}</span>
                         <div class="flex-grow-1">
                             <div class="fw-semibold">Posisimu saat ini</div>
-                            <div class="small text-accent">{{ $leaders[2]['done'] - $myDone }} laporan tuntas lagi ke 3 besar</div>
+                            <div class="small text-accent">
+                                @if ($myRank <= 3)
+                                    Kamu di 3 besar bulan ini!
+                                @else
+                                    {{ max(1, $leaders[2]['done'] - $myDone + 1) }} laporan tuntas lagi ke 3 besar
+                                @endif
+                            </div>
                         </div>
                         <span class="display-num text-white" style="font-size: 1.5rem;">{{ $myDone }}</span>
                     </div>

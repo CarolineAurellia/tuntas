@@ -14,7 +14,10 @@
             <!-- Header HP: logo di kiri -->
             <header class="d-lg-none app-topbar px-3 py-2 d-flex align-items-center justify-content-between">
                 <x-logo :href="route('warga.beranda')" :on-primary="true" />
-                <x-logout-button :icon-only="true" />
+                {{-- Profil dibuka lewat avatar di kanan atas (PRD bagian 10) --}}
+                @auth
+                    <a href="{{ route('warga.profil') }}" class="text-decoration-none" aria-label="Profil"><x-user-avatar :user="auth()->user()" class="topbar-avatar {{ request()->is('profil*') ? 'is-active' : '' }}" /></a>
+                @endauth
             </header>
 
             <main class="flex-grow-1">
