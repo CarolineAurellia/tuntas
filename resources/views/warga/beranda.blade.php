@@ -16,21 +16,74 @@
     $donePercent = round($summary['tuntas'] / $totalReports * 100);
 
     $latestReports = [
-        ['code' => 'TN-20261201-0018', 'title' => 'Taman Indonesia Kaya', 'meta' => 'Jl. Menteri Supeno · Hari ini, 08.15', 'status' => 'diproses'],
-        ['code' => 'TN-20261130-0013', 'title' => 'Saluran air Jl. Pemuda', 'meta' => 'Balai Kota · Kemarin, 16.40', 'status' => 'diverifikasi'],
-        ['code' => 'TN-20261128-0042', 'title' => 'Sampah Simpang Lima', 'meta' => 'Sisi timur · 28 Nov, 09.20', 'status' => 'tuntas'],
+        ['code' => 'TN-20261201-0018', 'title' => 'Taman Indonesia Kaya', 'meta' => 'Jl. Menteri Supeno · 1 Des, 08.15', 'status' => 'diproses'],
+        ['code' => 'TN-20261130-0013', 'title' => 'Saluran air Jl. Pemuda', 'meta' => 'Balai Kota · 30 Nov, 16.40', 'status' => 'diverifikasi'],
+        ['code' => 'TN-20261128-0042', 'title' => 'Sampah Simpang Lima', 'meta' => 'Sisi timur · Selesai hari ini', 'status' => 'tuntas'],
     ];
 
-    $needsAttention = [
-        ['code' => 'TN-20261128-0042', 'status' => 'tuntas', 'label' => 'Baru tuntas', 'time' => '1 jam lalu', 'title' => 'Sampah Simpang Lima', 'text' => 'Sudah dibersihkan petugas. Cek foto hasilnya, +5 poin masuk.', 'action' => 'Cek foto hasil'],
-        ['code' => 'TN-20261129-0004', 'status' => 'ditolak', 'label' => 'Ditolak', 'time' => 'Kemarin', 'title' => 'Saluran Jl. Gajahmada', 'text' => 'Foto kurang jelas, petugas belum bisa memastikan titiknya.', 'action' => 'Lihat alasannya'],
+    // Kabar terbaru khusus laporan pribadi milik pengguna sendiri
+    $myReportUpdates = [
+        [
+            'code' => 'TN-20261128-0042',
+            'status' => 'tuntas',
+            'label' => 'Laporanmu selesai',
+            'time' => 'Hari ini, 09.15',
+            'title' => 'Sampah Simpang Lima',
+            'text' => 'Sudah dibersihkan petugas dan +5 poin masuk ke saldomu. Cek foto sebelum & sesudahnya.',
+            'action' => 'Lihat foto sebelum & sesudah',
+        ],
+        [
+            'code' => 'TN-20261129-0004',
+            'status' => 'ditolak',
+            'label' => 'Laporanmu ditolak',
+            'time' => 'Kemarin',
+            'title' => 'Saluran Jl. Gajahmada',
+            'text' => 'Foto terlalu gelap sehingga titik sampah belum bisa dipastikan petugas.',
+            'action' => 'Lihat alasan & lapor ulang',
+        ],
     ];
 
-    // Laporan aktif di sekitar pengguna (untuk daftar + peta)
+    // Laporan aktif di sekitar pengguna (untuk daftar + peta + preview sebelum dukung)
     $nearby = [
-        ['code' => 'TN-20261201-0011', 'title' => 'Tumpukan kardus Jl. Pandanaran', 'distance' => '180 m', 'supports' => 6, 'status' => 'diverifikasi', 'lat' => -6.9867, 'lng' => 110.4096],
-        ['code' => 'TN-20261130-0021', 'title' => 'Sampah plastik Taman Menteri Supeno', 'distance' => '320 m', 'supports' => 12, 'status' => 'diproses', 'lat' => -6.9930, 'lng' => 110.4170],
-        ['code' => 'TN-20261130-0030', 'title' => 'Saluran tersumbat Jl. Pahlawan', 'distance' => '450 m', 'supports' => 3, 'status' => 'diverifikasi', 'lat' => -6.9935, 'lng' => 110.4215],
+        [
+            'code' => 'TN-20261201-0011',
+            'title' => 'Tumpukan kardus Jl. Pandanaran',
+            'category' => 'Tumpukan sampah liar',
+            'address' => 'Jl. Pandanaran No. 12, Semarang Tengah',
+            'landmark' => 'Sebelah halte BRT Pandanaran, dekat tiang lampu',
+            'description' => 'Tumpukan kardus basah dan plastik di pinggir trotoar sejak pagi.',
+            'distance' => '180 m',
+            'supports' => 6,
+            'status' => 'diverifikasi',
+            'lat' => -6.9867,
+            'lng' => 110.4096,
+        ],
+        [
+            'code' => 'TN-20261130-0021',
+            'title' => 'Sampah plastik Taman Menteri Supeno',
+            'category' => 'Sampah berserakan di fasilitas umum',
+            'address' => 'Taman Indonesia Kaya, Jl. Menteri Supeno',
+            'landmark' => 'Dekat panggung terbuka sisi barat taman',
+            'description' => 'Gelas plastik dan bungkus makanan menumpuk di sekitar bangku taman.',
+            'distance' => '320 m',
+            'supports' => 12,
+            'status' => 'diproses',
+            'lat' => -6.9930,
+            'lng' => 110.4170,
+        ],
+        [
+            'code' => 'TN-20261130-0030',
+            'title' => 'Saluran tersumbat Jl. Pahlawan',
+            'category' => 'Sampah di saluran air/sungai',
+            'address' => 'Jl. Pahlawan No. 8, Semarang Selatan',
+            'landmark' => 'Selokan tepat di depan halte Trans Semarang',
+            'description' => 'Saluran air tertutup botol plastik dan ranting kering, air mulai menggenang.',
+            'distance' => '450 m',
+            'supports' => 3,
+            'status' => 'diverifikasi',
+            'lat' => -6.9935,
+            'lng' => 110.4215,
+        ],
     ];
     $nearbyPoints = array_map(fn (array $item): array => [
         'id' => $item['code'], 'lat' => $item['lat'], 'lng' => $item['lng'], 'status' => $item['status'],
@@ -185,22 +238,28 @@
             </div>
         </section>
 
-        {{-- 4. Perlu perhatianmu (HP: dinaikkan ke atas ringkasan) --}}
-        @if (count($needsAttention) > 0)
+        {{-- 4. Kabar terbaru dari laporan pribadi pengguna --}}
+        @if (count($myReportUpdates) > 0)
             <section class="attention-band order-3 order-lg-4">
-                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-                    <div class="d-flex align-items-center gap-2">
-                        <h2 class="dash-title">Perlu perhatianmu</h2>
-                        <span class="chip-brand">{{ count($needsAttention) }} perlu dicek</span>
+                <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
+                    <div>
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <h2 class="dash-title mb-0">Kabar terbaru laporanmu</h2>
+                            <span class="chip-brand">{{ count($myReportUpdates) }} update pribadi</span>
+                        </div>
+                        <p class="small text-secondary mb-0 mt-1">Perkembangan terbaru dari laporan sampah yang pernah kamu kirim.</p>
                     </div>
+                    <a href="{{ route('warga.laporanku') }}" class="dash-link">Semua laporanku</a>
                 </div>
                 <div class="row g-3">
-                    @foreach ($needsAttention as $item)
+                    @foreach ($myReportUpdates as $item)
                         <div class="col-md-6">
                             <a href="{{ route('warga.laporan.show', $item['code']) }}" class="attention-card text-decoration-none {{ $item['status'] === 'ditolak' ? 'is-rejected' : '' }}">
-                                <div class="d-flex align-items-center justify-content-between">
-                                    <span class="badge-status status-{{ $item['status'] }}"><i class="ph-bold {{ $item['status'] === 'ditolak' ? 'ph-x-circle' : 'ph-check-circle' }}"></i>{{ $item['label'] }}</span>
-                                    <span class="text-caption text-secondary">{{ $item['time'] }}</span>
+                                <div class="d-flex align-items-center justify-content-between gap-2">
+                                    <span class="badge-status status-{{ $item['status'] }}">
+                                        <i class="ph-bold {{ $item['status'] === 'ditolak' ? 'ph-x-circle' : 'ph-check-circle' }}"></i>{{ $item['label'] }}
+                                    </span>
+                                    <span class="text-caption text-secondary">{{ $item['code'] }} · {{ $item['time'] }}</span>
                                 </div>
                                 <div class="report-row-title">{{ $item['title'] }}</div>
                                 <p class="small mb-0 flex-grow-1" style="color: {{ $item['status'] === 'ditolak' ? 'var(--tn-danger)' : 'var(--tn-ink-secondary)' }};">{{ $item['text'] }}</p>
@@ -229,13 +288,15 @@
                     </div>
                     <div class="d-flex flex-column gap-2">
                         @foreach ($nearby as $item)
-                            <div class="report-row" data-map="nearbyMap" data-pin="{{ $item['code'] }}" title="Tampilkan di peta">
+                            <div class="report-row" data-map="nearbyMap" data-pin="{{ $item['code'] }}" data-beranda-nearby title="Tampilkan di peta">
                                 <a href="{{ route('warga.laporan.show', $item['code']) }}" class="min-w-0 text-decoration-none">
                                     <div class="report-row-title text-truncate">{{ $item['title'] }}</div>
-                                    <div class="small text-secondary">{{ $item['distance'] }} darimu · {{ $item['supports'] }} dukungan</div>
+                                    <div class="small text-secondary">{{ $item['distance'] }} darimu · <span data-beranda-supports="{{ $item['supports'] }}">{{ $item['supports'] }} dukungan</span></div>
                                 </a>
-                                {{-- Penyimpanan dukungan (POST) dibuat menyusul --}}
-                                <button type="button" class="btn btn-support flex-shrink-0"><i class="ph-bold ph-hand-heart"></i>Dukung</button>
+                                {{-- Klik Dukung membuka modal pratinjau dulu agar warga bisa memastikan kebenaran datanya --}}
+                                <button type="button" class="btn btn-support flex-shrink-0" data-open-support='@json($item)'>
+                                    <i class="ph-bold ph-hand-heart"></i><span>Dukung</span>
+                                </button>
                             </div>
                         @endforeach
                     </div>
@@ -260,22 +321,60 @@
                     </div>
                     <div class="leader-me">
                         <span class="leader-me-rank">#{{ $myRank }}</span>
-                        <div class="flex-grow-1">
+                        <div class="flex-grow-1 min-w-0">
                             <div class="fw-semibold">Posisimu saat ini</div>
-                            <div class="small text-accent">
+                            <div class="small text-mint text-truncate">
                                 @if ($myRank <= 3)
-                                    Kamu di 3 besar bulan ini!
+                                    Kamu masuk 3 besar bulan ini!
                                 @else
-                                    {{ max(1, $leaders[2]['done'] - $myDone + 1) }} laporan tuntas lagi ke 3 besar
+                                    Dari {{ count($board) }} pelapor bulan ini
                                 @endif
                             </div>
                         </div>
-                        <span class="display-num text-white" style="font-size: 1.5rem;">{{ $myDone }}</span>
+                        <span class="small text-accent fw-semibold text-nowrap">{{ $myDone }} tuntas</span>
                     </div>
                     <a href="/peringkat" class="dash-link text-accent text-center mt-auto">Lihat peringkat lengkap</a>
                 </div>
             </div>
         </section>
+    </div>
+
+    {{-- Modal Preview Laporan Sekitar Sebelum Mendukung --}}
+    <div class="modal fade" id="berandaSupportModal" tabindex="-1" aria-labelledby="berandaSupportTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-5 border-0 p-2">
+                <div class="modal-header border-0 pb-0">
+                    <div>
+                        <div class="text-caption text-secondary" id="bsCode">-</div>
+                        <h2 class="dash-title mb-0" id="berandaSupportTitle">Periksa laporan sebelum mendukung</h2>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="dup-preview-card mb-3">
+                        <div class="dup-preview-photo" style="background-image: url('{{ asset('images/hero.jpg') }}');">
+                            <span class="evidence-tag" id="bsDistance">-</span>
+                        </div>
+                        <div class="p-3 d-flex flex-column gap-2">
+                            <h3 class="dash-title mb-0" id="bsCategory">-</h3>
+                            <div class="dup-detail-box">
+                                <div class="small fw-semibold" style="color: var(--tn-ink);"><i class="ph-bold ph-map-pin" style="color: var(--tn-primary);"></i> <span id="bsAddress">-</span></div>
+                                <div class="small mt-1" style="color: #4A3A00;"><i class="ph-bold ph-signpost"></i> <strong>Patokan:</strong> <span id="bsLandmark">-</span></div>
+                            </div>
+                            <p class="small text-secondary mb-0" id="bsDesc">-</p>
+                            <div class="pt-2 border-top d-flex align-items-center justify-content-between" style="border-color: var(--tn-line) !important;">
+                                <span class="officer-supports is-high"><i class="ph-bold ph-hand-heart"></i> <span id="bsSupports">0</span> warga mendukung</span>
+                                <a href="#" id="bsDetailLink" class="small fw-semibold text-decoration-none">Detail lengkap <i class="ph-bold ph-arrow-right"></i></a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-outline-primary" data-bs-dismiss="modal">Batal</button>
+                        <button type="button" class="btn btn-primary flex-grow-1" id="bsConfirmBtn"><i class="ph-bold ph-hand-heart"></i>Ya, dukung laporan ini</button>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 @endsection
 
@@ -284,5 +383,53 @@
     <script src="{{ asset('js/tuntas-map.js') }}?v={{ filemtime(public_path('js/tuntas-map.js')) }}"></script>
     <script>
         TuntasMap.create('nearbyMap', { points: @json($nearbyPoints), center: [-6.9905, 110.4150], zoom: 15 });
+
+        (function () {
+            const modalEl = document.getElementById('berandaSupportModal');
+            if (!modalEl) { return; }
+            const modal = new bootstrap.Modal(modalEl);
+            let activeRow = null;
+
+            document.querySelectorAll('[data-open-support]').forEach(function (btn) {
+                btn.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    const item = JSON.parse(btn.dataset.openSupport);
+                    activeRow = btn.closest('[data-beranda-nearby]');
+                    const already = activeRow.dataset.supported === '1';
+                    const countSpan = activeRow.querySelector('[data-beranda-supports]');
+
+                    document.getElementById('bsCode').textContent = item.code;
+                    document.getElementById('bsDistance').textContent = item.distance + ' darimu';
+                    document.getElementById('bsCategory').textContent = item.category;
+                    document.getElementById('bsAddress').textContent = item.address;
+                    document.getElementById('bsLandmark').textContent = item.landmark;
+                    document.getElementById('bsDesc').textContent = '“' + item.description + '”';
+                    document.getElementById('bsSupports').textContent = countSpan.dataset.berandaSupports;
+                    document.getElementById('bsDetailLink').href = '/laporan/' + item.code;
+
+                    const confirmBtn = document.getElementById('bsConfirmBtn');
+                    confirmBtn.disabled = already;
+                    confirmBtn.innerHTML = already
+                        ? '<i class="ph-bold ph-check-circle"></i>Dukunganmu sudah tercatat'
+                        : '<i class="ph-bold ph-hand-heart"></i>Ya, dukung laporan ini';
+
+                    modal.show();
+                });
+            });
+
+            document.getElementById('bsConfirmBtn').addEventListener('click', function () {
+                if (!activeRow || activeRow.dataset.supported === '1') { return; }
+                activeRow.dataset.supported = '1';
+                const countSpan = activeRow.querySelector('[data-beranda-supports]');
+                const next = parseInt(countSpan.dataset.berandaSupports, 10) + 1;
+                countSpan.dataset.berandaSupports = String(next);
+                countSpan.textContent = next + ' dukungan';
+
+                const btn = activeRow.querySelector('[data-open-support]');
+                btn.classList.add('is-supported');
+                btn.innerHTML = '<i class="ph-bold ph-check-circle"></i><span>Didukung</span>';
+                modal.hide();
+            });
+        })();
     </script>
 @endpush

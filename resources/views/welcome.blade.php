@@ -75,7 +75,7 @@
     </div>
 
     {{-- 3. Cara kerja: 4 ikon sejajar, dihubungkan garis putus-putus --}}
-    <section id="cara-kerja" class="section" style="scroll-margin-top: 5rem;">
+    <section id="cara-kerja" class="section anchor-section">
         <div class="container">
             <div class="text-center mx-auto mb-5" style="max-width: 36rem;">
                 <div class="eyebrow mb-2">Cara kerja</div>
@@ -108,7 +108,7 @@
     </section>
 
     {{-- 4. Cuplikan peta --}}
-    <section id="peta" class="section bg-white" style="scroll-margin-top: 5rem;">
+    <section id="peta" class="section anchor-section bg-white">
         <div class="container">
             <div class="row align-items-center g-5">
                 <div class="col-lg-6">
@@ -145,9 +145,9 @@
     </section>
 
     {{-- 5. Fitur --}}
-    <section id="fitur" class="section" style="scroll-margin-top: 5rem;">
+    <section id="fitur" class="section anchor-section">
         <div class="container">
-            <div class="text-center mx-auto mb-5" style="max-width: 36rem;">
+            <div class="text-center mx-auto mb-4 mb-lg-5" style="max-width: 46rem;">
                 <div class="eyebrow mb-2">Fitur unggulan</div>
                 <h2 class="section-title mb-0">Semua yang kamu butuh buat lapor cepat</h2>
             </div>

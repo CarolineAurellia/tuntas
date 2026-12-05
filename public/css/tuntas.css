@@ -511,6 +511,8 @@ p, .small { text-wrap: pretty; }
 .rank-media .rank-bar span { background: var(--tn-accent); }
 .rank-media .rank-no { background: rgba(255, 255, 255, .15); color: #FFFFFF; }
 .rank-media .rank-no.is-first { background: var(--tn-butter); color: var(--tn-butter-ink); }
+.rank-media { gap: .375rem; padding-top: .75rem; padding-bottom: .75rem; }
+.rank-media .rank-row { padding: 0; gap: .625rem; background: none; }
 
 /* Kartu ajakan Daftar: gradasi hijau tua + cahaya lime tipis, beda dari panel lain */
 .cta-gradient {
@@ -797,17 +799,17 @@ p, .small { text-wrap: pretty; }
 .process-steps li.is-done .process-dot { border-color: var(--tn-primary); background: var(--tn-primary); box-shadow: inset 0 0 0 3px var(--tn-accent); }
 
 /* ===== Halaman Peta ===== */
-.map-explorer { display: flex; flex-direction: column; gap: 1rem; }
-.map-panel { display: flex; flex-direction: column; gap: .75rem; }
-.map-panel-head { background: #FFFFFF; border: 1px solid var(--tn-line); border-radius: 1.25rem; padding: 1.25rem; }
-.map-panel-list { background: #FFFFFF; border: 1px solid var(--tn-line); border-radius: 1.25rem; padding: 1rem; max-height: 22rem; overflow-y: auto; }
-.map-stage { position: relative; height: 70vh; min-height: 24rem; border-radius: 1.25rem; overflow: hidden; border: 1px solid var(--tn-line); order: -1; }
+.map-explorer { display: flex; flex-direction: column; gap: .625rem; }
+.map-panel { display: flex; flex-direction: column; gap: .625rem; }
+.map-panel-head { background: #FFFFFF; border: 1px solid var(--tn-line); border-radius: 1.25rem; padding: .875rem 1rem; }
+.map-panel-list { background: #FFFFFF; border: 1px solid var(--tn-line); border-radius: 1.25rem; padding: .875rem 1rem; max-height: 28rem; overflow-y: auto; }
+.map-stage { position: relative; height: 36vh; min-height: 14.5rem; max-height: 18rem; border-radius: 1.25rem; overflow: hidden; border: 1px solid var(--tn-line); order: -1; }
 @media (min-width: 992px) {
-  .map-explorer { flex-direction: row; align-items: stretch; height: calc(100vh - 5rem); min-height: 36rem; }
-  .map-page.container .map-explorer { height: 44rem; }
-  .map-panel { width: 23rem; flex-shrink: 0; min-height: 0; }
+  .map-explorer { flex-direction: row; align-items: stretch; gap: .875rem; height: calc(100vh - 4.5rem); min-height: 32rem; max-height: 41rem; }
+  .map-page.container .map-explorer { height: 39rem; }
+  .map-panel { width: 25.5rem; flex-shrink: 0; min-height: 0; }
   .map-panel-list { flex: 1 1 auto; max-height: none; min-height: 0; }
-  .map-stage { flex: 1 1 auto; height: auto; order: 0; }
+  .map-stage { flex: 1 1 auto; height: auto; max-height: none; order: 0; }
 }
 .seg-toggle { display: flex; padding: .1875rem; border-radius: 50rem; background: var(--tn-page); border: 1px solid var(--tn-line); }
 .seg-toggle button { flex: 1 1 0; border: 0; background: transparent; padding: .5rem .875rem; min-height: 40px; border-radius: 50rem; font-size: .875rem; font-weight: 600; color: var(--tn-ink-secondary); }
@@ -1327,3 +1329,168 @@ p, .small { text-wrap: pretty; }
 
 .kpi-tile.is-done:hover { border-color: #064E44; }
 .kpi-tile.is-done .kpi-icon { background: #E9F7C4; color: #064E44; }
+
+
+/* ===== Preview Upvote / Laporan Serupa & Layar Hasil Dukungan ===== */
+.dup-preview-card {
+  border-radius: 1.25rem;
+  border: 1.5px solid var(--tn-line);
+  background: #FFFFFF;
+  overflow: hidden;
+}
+.dup-preview-photo {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: var(--tn-mint) center / cover no-repeat;
+  border-radius: 1rem;
+  overflow: hidden;
+}
+.dup-preview-card .dup-preview-photo {
+  border-radius: 0;
+  border-bottom: 1px solid var(--tn-line);
+}
+.dup-detail-box {
+  padding: .625rem .875rem;
+  border-radius: .75rem;
+  background: var(--tn-page);
+  border: 1px solid var(--tn-line);
+}
+.upvote-result-box {
+  padding: .75rem 1rem;
+  border-radius: .875rem;
+  background: var(--tn-mint);
+  border: 1px solid var(--tn-line);
+}
+.upvote-count-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: .375rem;
+  padding: .25rem .75rem;
+  border-radius: 50rem;
+  background: var(--tn-primary);
+  color: var(--tn-accent);
+  font-weight: 700;
+  font-size: .875rem;
+  white-space: nowrap;
+}
+.nearby-upvote-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem 1rem;
+  padding: 1rem;
+  border-radius: 1rem;
+  background: var(--tn-page);
+  border: 1px solid var(--tn-line);
+  transition: border-color .15s ease, background-color .15s ease;
+}
+.nearby-upvote-card:hover {
+  border-color: var(--tn-line-strong);
+  background: #FFFFFF;
+}
+.btn-support.is-supported {
+  background: var(--tn-mint) !important;
+  border-color: var(--tn-primary) !important;
+  color: var(--tn-primary) !important;
+  opacity: 1;
+}
+
+
+/* ===== Peta Kolaborasi & Kartu Daftar Titik yang Lebih Jelas ===== */
+.map-mode-tabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .375rem;
+  font-size: .8125rem;
+  padding: .375rem .625rem;
+  min-height: 38px;
+}
+.map-compact-select {
+  min-height: 40px !important;
+  padding-top: .375rem;
+  padding-bottom: .375rem;
+  font-size: .875rem;
+}
+.place-card {
+  border-radius: 1rem;
+  border: 1px solid var(--tn-line);
+  background: var(--tn-page);
+  padding: .75rem;
+  transition: border-color .15s ease, background-color .15s ease;
+}
+.place-card:hover {
+  border-color: var(--tn-line-strong);
+  background: #FFFFFF;
+}
+.place-card.is-selected {
+  border: 1.5px solid var(--tn-primary);
+  background: var(--tn-mint);
+}
+.place-card-main {
+  display: flex;
+  align-items: flex-start;
+  gap: .75rem;
+  cursor: pointer;
+}
+.place-card-title {
+  font-family: "Gabarito", system-ui, sans-serif;
+  font-weight: 700;
+  font-size: .9375rem;
+  line-height: 1.25;
+  color: var(--tn-ink);
+  margin-bottom: .125rem;
+}
+.place-card-address {
+  font-size: .8125rem;
+  line-height: 1.35;
+  color: var(--tn-ink-secondary);
+}
+.place-upvote-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  padding: .125rem .5rem;
+  border-radius: 50rem;
+  background: #FFFFFF;
+  border: 1px solid var(--tn-line);
+  color: var(--tn-ink-secondary);
+  font-size: .75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.place-upvote-badge.is-hot {
+  background: var(--tn-butter);
+  border-color: var(--tn-butter);
+  color: var(--tn-butter-ink);
+}
+.place-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  margin-top: .625rem;
+  padding-top: .5rem;
+  border-top: 1px solid var(--tn-line);
+}
+.place-card.is-selected .place-card-foot {
+  border-top-color: rgba(6, 78, 68, .15);
+}
+.upvote-inline-bar {
+  display: flex;
+  align-items: center;
+  gap: .375rem;
+  padding: .5rem .75rem;
+  border-radius: .75rem;
+  background: var(--tn-mint);
+  color: var(--tn-primary);
+  font-size: .8125rem;
+}
+
+/* Tombol yang belum bisa dipakai tampil abu-abu, bukan hijau pudar */
+.btn-primary:disabled, .btn-primary.disabled { background: #C9D1CD; border-color: #C9D1CD; color: #FFFFFF; opacity: 1; cursor: not-allowed; }
+
+/* Bagian landing yang dituju menu: judul tepat di bawah navbar, kartu ikut terlihat */
+.anchor-section { scroll-margin-top: 1rem; }
+@media (min-width: 992px) { .anchor-section { scroll-margin-top: 1.5rem; } }

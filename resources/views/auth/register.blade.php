@@ -123,7 +123,8 @@
                             </div>
                         </fieldset>
 
-                        <button type="submit" class="btn btn-primary w-100 mt-4">Lanjut ke verifikasi email<i class="ph-bold ph-arrow-right"></i></button>
+                        <button type="submit" id="registerSubmit" class="btn btn-primary w-100 mt-4" aria-describedby="agreeHint">Lanjut ke verifikasi email<i class="ph-bold ph-arrow-right"></i></button>
+                        <p id="agreeHint" class="text-caption text-secondary text-center mt-2 mb-0 d-none"><i class="ph ph-info"></i> Centang kedua persetujuan di atas supaya tombol bisa dipakai.</p>
                     </form>
 
                     <p class="text-center text-secondary mt-4 mb-0">Sudah punya akun? <a href="{{ route('login') }}" class="fw-semibold">Masuk di sini</a></p>
@@ -135,6 +136,20 @@
 
 @push('scripts')
     <script>
+        // Tombol daftar baru aktif setelah kedua persetujuan dicentang
+        (function () {
+            const boxes = [document.getElementById('agree_nik'), document.getElementById('agree_honest')];
+            const submit = document.getElementById('registerSubmit');
+            const hint = document.getElementById('agreeHint');
+            function sync() {
+                const ready = boxes.every(function (box) { return box.checked; });
+                submit.disabled = !ready;
+                hint.classList.toggle('d-none', ready);
+            }
+            boxes.forEach(function (box) { box.addEventListener('change', sync); });
+            sync();
+        })();
+
         (function () {
             const nik = document.getElementById('nik');
             const birthDate = document.getElementById('birth_date');

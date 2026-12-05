@@ -213,7 +213,7 @@
             </div>
         </form>
 
-        {{-- ===== Layar sukses (muncul setelah kirim) ===== --}}
+        {{-- ===== Layar sukses kirim laporan baru ===== --}}
         <div id="successScreen" class="d-none" aria-live="polite">
             <section class="success-hero mb-3">
                 <span class="success-icon"><i class="ph-bold ph-check"></i></span>
@@ -264,28 +264,238 @@
                 </div>
             </div>
         </div>
+
+        {{-- ===== Layar khusus setelah Dukung / Upvote (terpisah agar tidak rancu dengan laporan baru) ===== --}}
+        @php
+            $otherNearbyUpvotes = [
+                [
+                    'code' => 'TN-20261130-0021',
+                    'category' => 'Sampah berserakan di fasilitas umum',
+                    'address' => 'Taman Indonesia Kaya, Jl. Menteri Supeno',
+                    'landmark' => 'Dekat panggung terbuka sisi barat taman',
+                    'description' => 'Gelas plastik dan bungkus makanan menumpuk di sekitar bangku taman.',
+                    'distance' => '320 m darimu',
+                    'time' => 'Kemarin, 16.20',
+                    'supports' => 12,
+                    'status' => 'diproses',
+                ],
+                [
+                    'code' => 'TN-20261130-0030',
+                    'category' => 'Sampah di saluran air/sungai',
+                    'address' => 'Jl. Pahlawan No. 8, Semarang Selatan',
+                    'landmark' => 'Selokan tepat di depan halte Trans Semarang',
+                    'description' => 'Saluran air tertutup botol plastik dan ranting kering, air mulai menggenang.',
+                    'distance' => '450 m darimu',
+                    'time' => 'Kemarin, 14.10',
+                    'supports' => 3,
+                    'status' => 'diverifikasi',
+                ],
+            ];
+        @endphp
+        <div id="supportSuccessScreen" class="d-none" aria-live="polite">
+            <section class="success-hero mb-3">
+                <span class="success-icon"><i class="ph-bold ph-hand-heart"></i></span>
+                <h1 class="display-num text-white mb-2" style="font-size: clamp(1.75rem, 4vw, 2.5rem);">Dukunganmu tercatat!</h1>
+                <p class="text-mint mb-4">Laporan tidak dikirim ganda. Dukunganmu menaikkan prioritas penanganan titik ini.</p>
+                <div class="ticket-strip">
+                    <div>
+                        <div class="text-caption text-mint">Laporan yang kamu dukung</div>
+                        <div class="ticket-code" id="supportedCode">TN-20261201-0011</div>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="button" id="copySupportedCode" class="btn btn-accent btn-sm px-3" style="min-height: 40px;"><i class="ph-bold ph-copy"></i>Salin nomor</button>
+                    </div>
+                </div>
+            </section>
+
+            {{-- Hasil Upvote pada Laporan yang Didukung --}}
+            <section class="dash-card mb-3">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                    <div>
+                        <div class="text-caption fw-bold text-uppercase" style="color: var(--tn-primary); letter-spacing: .04em;">Hasil dukunganmu</div>
+                        <h2 class="dash-title mb-0">Data laporan yang kamu dukung</h2>
+                    </div>
+                    <span class="badge-status status-tuntas"><i class="ph-bold ph-check-circle"></i>+1 dukunganmu masuk</span>
+                </div>
+
+                <div class="row g-3 align-items-center">
+                    <div class="col-md-5">
+                        <div class="dup-preview-photo mb-0" style="background-image: url('{{ asset('images/hero.jpg') }}');">
+                            <span class="evidence-tag">TN-20261201-0011 · 40 m darimu</span>
+                        </div>
+                    </div>
+                    <div class="col-md-7 d-flex flex-column gap-2">
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <x-status-badge status="diverifikasi" />
+                            <span class="badge-status badge-butter"><i class="ph-bold ph-fire"></i>Prioritas warga</span>
+                        </div>
+                        <h3 class="dash-title mb-0" id="supportedCategoryTitle">Tumpukan sampah liar</h3>
+                        <div class="small" style="color: var(--tn-ink);"><i class="ph ph-map-pin"></i> Jl. Pandanaran No. 12, Semarang Tengah</div>
+                        <div class="small text-secondary"><i class="ph ph-signpost"></i> Patokan: Sebelah halte BRT Pandanaran, dekat tiang lampu</div>
+
+                        {{-- Kotak Angka Hasil Upvote --}}
+                        <div class="upvote-result-box mt-1">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="upvote-count-pill"><i class="ph-bold ph-hand-heart"></i> 7 dukungan</span>
+                                <span class="small text-secondary">Bertambah dari 6 menjadi <strong>7 warga mendukung</strong></span>
+                            </div>
+                            <div class="text-caption text-secondary mt-1">
+                                <i class="ph-bold ph-coins" style="color: var(--tn-primary);"></i> Kamu mendapat <strong>+1 poin kolaborasi</strong> karena mendukung laporan valid (maks. 5/hari).
+                            </div>
+                        </div>
+
+                        <div class="pt-1">
+                            <a href="{{ route('warga.laporan.show', 'TN-20261201-0011') }}" class="btn btn-outline-primary btn-sm px-3" style="min-height: 40px;">
+                                Buka detail &amp; riwayat laporan <i class="ph-bold ph-arrow-right"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            {{-- Data Upvote Laporan Lain di Sekitar --}}
+            <section class="dash-card mb-3">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                    <div>
+                        <h2 class="dash-title mb-1">Laporan lain di sekitarmu</h2>
+                        <p class="small text-secondary mb-0">Cek isinya dulu, lalu bantu dukung kalau kamu juga melihat masalah sampah ini.</p>
+                    </div>
+                    <a href="{{ route('peta') }}" class="dash-link">Lihat di peta <i class="ph-bold ph-arrow-right"></i></a>
+                </div>
+
+                <div class="d-flex flex-column gap-2">
+                    @foreach ($otherNearbyUpvotes as $idx => $item)
+                        <div class="nearby-upvote-card" data-nearby-card>
+                            <div class="d-flex align-items-start gap-3 flex-grow-1 min-w-0">
+                                <span class="dup-thumb flex-shrink-0" aria-hidden="true"></span>
+                                <div class="min-w-0 flex-grow-1">
+                                    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                        <span class="text-caption fw-semibold text-secondary">{{ $item['code'] }} · {{ $item['distance'] }}</span>
+                                        <x-status-badge :status="$item['status']" />
+                                    </div>
+                                    <div class="report-row-title">{{ $item['category'] }}</div>
+                                    <div class="small text-secondary"><i class="ph ph-map-pin"></i> {{ $item['address'] }}</div>
+                                    <div class="text-caption text-secondary"><i class="ph ph-signpost"></i> Patokan: {{ $item['landmark'] }}</div>
+                                </div>
+                            </div>
+                            <div class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0 ms-auto">
+                                <span class="officer-supports is-high me-1" data-support-count="{{ $item['supports'] }}">
+                                    <i class="ph-bold ph-hand-heart"></i><span>{{ $item['supports'] }} dukungan</span>
+                                </span>
+                                <button type="button" class="btn btn-outline-primary btn-sm px-3" style="min-height: 40px;"
+                                        data-preview-upvote='@json($item)'>
+                                    <i class="ph ph-eye"></i>Lihat isi
+                                </button>
+                                <button type="button" class="btn btn-support" data-quick-upvote>
+                                    <i class="ph-bold ph-hand-heart"></i><span>Dukung</span>
+                                </button>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </section>
+
+            <div class="d-flex flex-column flex-sm-row gap-2">
+                <a href="{{ route('warga.beranda') }}" class="btn btn-primary flex-grow-1">Kembali ke beranda</a>
+                <a href="{{ route('warga.lapor') }}" class="btn btn-outline-primary flex-grow-1">Buat laporan di titik lain</a>
+            </div>
+        </div>
     </div>
 
-    {{-- ===== Peringatan laporan ganda (radius ±50 m, PRD bagian 7) ===== --}}
+    {{-- ===== Modal Peringatan Laporan Ganda dengan Preview Lengkap (radius ±50 m, PRD bagian 7) ===== --}}
     <div class="modal fade" id="duplicateModal" tabindex="-1" aria-labelledby="duplicateTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content rounded-5 border-0 p-2">
+                <div class="modal-header border-0 pb-0">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="icon-circle status-diproses" style="width: 2.5rem; height: 2.5rem; font-size: 1.25rem;"><i class="ph-bold ph-copy"></i></span>
+                        <div>
+                            <div class="text-caption fw-bold text-uppercase" style="color: #9A4508; letter-spacing: .04em;">Terdeteksi radius ±40 m</div>
+                            <h2 class="dash-title mb-0" id="duplicateTitle">Cek dulu, apakah ini titik yang sama?</h2>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="small text-secondary mb-3">Sudah ada laporan aktif di dekat titikmu. Periksa foto, lokasi, dan patokannya di bawah sebelum mendukung:</p>
+
+                    {{-- Kartu Preview Jelas Laporan yang Sudah Ada --}}
+                    <div class="dup-preview-card mb-3">
+                        <div class="dup-preview-photo" style="background-image: url('{{ asset('images/hero.jpg') }}');">
+                            <span class="evidence-tag">Dilaporkan 2 jam lalu · 40 m darimu</span>
+                        </div>
+                        <div class="p-3 d-flex flex-column gap-2">
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                                <span class="text-caption fw-bold" style="color: var(--tn-primary);">TN-20261201-0011</span>
+                                <x-status-badge status="diverifikasi" />
+                            </div>
+
+                            <h3 class="dash-title mb-0" id="duplicateCategory">Tumpukan sampah liar</h3>
+
+                            <div class="dup-detail-box">
+                                <div class="small fw-semibold" style="color: var(--tn-ink);">
+                                    <i class="ph-bold ph-map-pin" style="color: var(--tn-primary);"></i> Jl. Pandanaran No. 12, Semarang Tengah
+                                </div>
+                                <div class="small mt-1" style="color: #4A3A00;">
+                                    <i class="ph-bold ph-signpost"></i> <strong>Patokan:</strong> Sebelah halte BRT Pandanaran, dekat tiang lampu
+                                </div>
+                            </div>
+
+                            <p class="small text-secondary mb-0">
+                                “Tumpukan kantong plastik dan kardus basah di pinggir trotoar sejak pagi, mulai mengganggu pejalan kaki.”
+                            </p>
+
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-2 border-top" style="border-color: var(--tn-line) !important;">
+                                <span class="officer-supports is-high">
+                                    <i class="ph-bold ph-hand-heart"></i> 6 warga sudah mendukung
+                                </span>
+                                <a href="{{ route('warga.laporan.show', 'TN-20261201-0011') }}" target="_blank" rel="noopener" class="small fw-semibold text-decoration-none">
+                                    Lihat halaman laporan <i class="ph-bold ph-arrow-square-out"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-column gap-2">
+                        <button type="button" class="btn btn-primary" id="supportExisting"><i class="ph-bold ph-hand-heart"></i>Ya, benar titik ini — Dukung laporan</button>
+                        <button type="button" class="btn btn-outline-primary" id="sendAnyway">Bukan titik yang sama, tetap kirim laporanku</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- ===== Modal Preview Laporan Lain sebelum Upvote ===== --}}
+    <div class="modal fade" id="nearbyPreviewModal" tabindex="-1" aria-labelledby="nearbyPreviewTitle" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content rounded-5 border-0 p-2">
-                <div class="modal-body">
-                    <span class="icon-circle status-diproses mb-3"><i class="ph ph-copy"></i></span>
-                    <h2 class="dash-title mb-1" id="duplicateTitle">Sepertinya sudah ada yang melapor</h2>
-                    <p class="small text-secondary mb-3">Ada laporan dengan kategori sama sekitar 40 m dari titikmu. Dukung saja supaya cepat ditangani.</p>
-                    <div class="report-row mb-3">
-                        <span class="dup-thumb" aria-hidden="true"></span>
-                        <div class="min-w-0 flex-grow-1">
-                            <div class="text-caption text-secondary">TN-20261201-0011 · 40 m darimu</div>
-                            <div class="report-row-title text-truncate" id="duplicateCategory">Tumpukan sampah liar</div>
-                            <div class="small text-secondary">6 warga sudah mendukung</div>
-                        </div>
-                        <x-status-badge status="diverifikasi" class="flex-shrink-0" />
+                <div class="modal-header border-0 pb-0">
+                    <div>
+                        <div class="text-caption text-secondary" id="npCode">-</div>
+                        <h2 class="dash-title mb-0" id="nearbyPreviewTitle">Detail laporan warga</h2>
                     </div>
-                    <div class="d-flex flex-column gap-2">
-                        <button type="button" class="btn btn-primary" id="supportExisting"><i class="ph-bold ph-hand-heart"></i>Ya, dukung laporan itu</button>
-                        <button type="button" class="btn btn-outline-primary" id="sendAnyway">Bukan, tetap kirim</button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="dup-preview-card mb-3">
+                        <div class="dup-preview-photo" style="background-image: url('{{ asset('images/hero.jpg') }}');">
+                            <span class="evidence-tag" id="npMeta">-</span>
+                        </div>
+                        <div class="p-3 d-flex flex-column gap-2">
+                            <h3 class="dash-title mb-0" id="npCategory">-</h3>
+                            <div class="dup-detail-box">
+                                <div class="small fw-semibold" style="color: var(--tn-ink);"><i class="ph-bold ph-map-pin" style="color: var(--tn-primary);"></i> <span id="npAddress">-</span></div>
+                                <div class="small mt-1" style="color: #4A3A00;"><i class="ph-bold ph-signpost"></i> <strong>Patokan:</strong> <span id="npLandmark">-</span></div>
+                            </div>
+                            <p class="small text-secondary mb-0" id="npDesc">-</p>
+                            <div class="pt-2 border-top d-flex align-items-center justify-content-between" style="border-color: var(--tn-line) !important;">
+                                <span class="officer-supports is-high"><i class="ph-bold ph-hand-heart"></i> <span id="npSupports">0</span> warga mendukung</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-outline-primary" data-bs-dismiss="modal">Tutup</button>
+                        <button type="button" class="btn btn-primary flex-grow-1" id="npSupportBtn"><i class="ph-bold ph-hand-heart"></i>Dukung laporan ini</button>
                     </div>
                 </div>
             </div>
@@ -648,44 +858,103 @@
                 duplicateModal.hide();
                 form.classList.add('d-none');
                 document.querySelector('.page-head').classList.add('d-none');
-                const screen = document.getElementById('successScreen');
 
-                // Isi ringkasan laporan dari form
                 const checked = document.querySelector('input[name="category"]:checked');
-                const district = document.getElementById('district').value;
-                const landmark = document.getElementById('landmark').value.trim();
-                document.getElementById('successCategory').textContent = checked ? categories[checked.value] : '-';
-                document.getElementById('successAddress').textContent = document.getElementById('address').value.trim() || 'Titik di peta';
-                document.getElementById('successPlace').textContent = district + (landmark ? ' · Patokan: ' + landmark : '');
+                const categoryLabel = checked ? categories[checked.value] : 'Tumpukan sampah liar';
 
                 if (supported) {
-                    document.getElementById('successTitle').textContent = 'Dukunganmu tercatat!';
-                    document.getElementById('successText').textContent = 'Laporan itu jadi lebih prioritas untuk ditangani.';
-                    document.getElementById('successCodeLabel').textContent = 'Laporan yang kamu dukung';
-                    document.getElementById('successCode').textContent = 'TN-20261201-0011';
-                    document.getElementById('rewardPoints').textContent = '+1';
-                    document.getElementById('rewardText').textContent = 'Masuk kalau laporan yang kamu dukung diverifikasi petugas.';
-                    document.getElementById('rewardAfter').textContent = @json((auth()->user()->points ?? 0) + 1);
+                    // Tampilkan layar khusus Hasil Upvote (tidak dicampur dengan layar laporan baru)
+                    document.getElementById('supportedCategoryTitle').textContent = categoryLabel;
+                    document.getElementById('supportSuccessScreen').classList.remove('d-none');
                 } else {
-                    // SIMULASI: nomor resmi nanti dibuat server saat laporan disimpan
+                    // Tampilkan layar sukses laporan baru
+                    const district = document.getElementById('district').value;
+                    const landmark = document.getElementById('landmark').value.trim();
+                    document.getElementById('successCategory').textContent = categoryLabel;
+                    document.getElementById('successAddress').textContent = document.getElementById('address').value.trim() || 'Titik di peta';
+                    document.getElementById('successPlace').textContent = district + (landmark ? ' · Patokan: ' + landmark : '');
+
                     const now = new Date();
                     const ymd = now.getFullYear() + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0');
                     document.getElementById('successCode').textContent = 'TN-' + ymd + '-' + String(Math.floor(Math.random() * 9000) + 1000);
+                    document.getElementById('successScreen').classList.remove('d-none');
                 }
-                screen.classList.remove('d-none');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
             }
 
-            document.getElementById('copyCode').addEventListener('click', function (event) {
-                const button = event.currentTarget;
-                const code = document.getElementById('successCode').textContent;
-                if (navigator.clipboard) {
-                    navigator.clipboard.writeText(code).catch(function () {});
-                }
-                button.innerHTML = '<i class="ph-bold ph-check"></i>Tersalin';
-            });
+            function bindCopyButton(btnId, targetId) {
+                const btn = document.getElementById(btnId);
+                if (!btn) { return; }
+                btn.addEventListener('click', function () {
+                    const code = document.getElementById(targetId).textContent;
+                    if (navigator.clipboard) {
+                        navigator.clipboard.writeText(code).catch(function () {});
+                    }
+                    btn.innerHTML = '<i class="ph-bold ph-check"></i>Tersalin';
+                });
+            }
+            bindCopyButton('copyCode', 'successCode');
+            bindCopyButton('copySupportedCode', 'supportedCode');
+
             document.getElementById('supportExisting').addEventListener('click', function () { showSuccess(true); });
             document.getElementById('sendAnyway').addEventListener('click', function () { showSuccess(false); });
+
+            // Interaksi Dukung & Preview untuk daftar "Laporan lain di sekitarmu"
+            const nearbyModalEl = document.getElementById('nearbyPreviewModal');
+            const nearbyModal = new bootstrap.Modal(nearbyModalEl);
+            let activeNearbyCard = null;
+
+            function markCardSupported(card) {
+                if (!card || card.dataset.supported === '1') { return; }
+                card.dataset.supported = '1';
+                const countBox = card.querySelector('[data-support-count]');
+                const nextCount = parseInt(countBox.dataset.supportCount, 10) + 1;
+                countBox.dataset.supportCount = String(nextCount);
+                countBox.querySelector('span').textContent = nextCount + ' dukungan';
+
+                const btn = card.querySelector('[data-quick-upvote]');
+                btn.classList.add('is-supported');
+                btn.disabled = true;
+                btn.innerHTML = '<i class="ph-bold ph-check-circle"></i><span>Didukung</span>';
+            }
+
+            document.querySelectorAll('[data-quick-upvote]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    markCardSupported(btn.closest('[data-nearby-card]'));
+                });
+            });
+
+            document.querySelectorAll('[data-preview-upvote]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    const item = JSON.parse(btn.dataset.previewUpvote);
+                    activeNearbyCard = btn.closest('[data-nearby-card]');
+                    const already = activeNearbyCard.dataset.supported === '1';
+                    const currentCount = activeNearbyCard.querySelector('[data-support-count]').dataset.supportCount;
+
+                    document.getElementById('npCode').textContent = item.code;
+                    document.getElementById('npMeta').textContent = item.time + ' · ' + item.distance;
+                    document.getElementById('npCategory').textContent = item.category;
+                    document.getElementById('npAddress').textContent = item.address;
+                    document.getElementById('npLandmark').textContent = item.landmark;
+                    document.getElementById('npDesc').textContent = '“' + item.description + '”';
+                    document.getElementById('npSupports').textContent = currentCount;
+
+                    const modalBtn = document.getElementById('npSupportBtn');
+                    modalBtn.disabled = already;
+                    modalBtn.innerHTML = already
+                        ? '<i class="ph-bold ph-check-circle"></i>Sudah kamu dukung'
+                        : '<i class="ph-bold ph-hand-heart"></i>Dukung laporan ini';
+
+                    nearbyModal.show();
+                });
+            });
+
+            document.getElementById('npSupportBtn').addEventListener('click', function () {
+                if (activeNearbyCard) {
+                    markCardSupported(activeNearbyCard);
+                }
+                nearbyModal.hide();
+            });
         })();
     </script>
 @endpush
