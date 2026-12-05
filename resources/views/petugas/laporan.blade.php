@@ -1,14 +1,42 @@
-{{-- Daftar laporan petugas (PRD halaman 16). Data dari PetugasReportController. --}}
+{{-- Daftar laporan petugas (PRD halaman 16). Alur 4 tahap agar mudah dipahami dan bukti penyelesaian wajib dilampirkan. --}}
 @extends('layouts.petugas', ['title' => 'Daftar laporan - Tuntas'])
 
 @php
-    // Alur kerja petugas dalam 3 langkah (+ Ditolak dan Semua sebagai pilihan tambahan)
+    // Alur kerja petugas dalam 4 tahap jelas (+ tab Ditolak dan Semua laporan)
     $steps = [
-        'menunggu' => ['title' => 'Cek laporan', 'hint' => 'Valid, atau tolak dengan alasan', 'todo' => 'Periksa foto dan lokasinya, lalu tekan Valid atau Tolak.'],
-        'diverifikasi' => ['title' => 'Tangani & kirim bukti', 'hint' => 'Bersihkan, lalu foto buktinya', 'todo' => 'Setelah lokasi dibersihkan, tekan Kirim bukti dan foto kondisinya sekarang.'],
-        'tuntas' => ['title' => 'Selesai', 'hint' => 'Bukti sudah terkirim', 'todo' => 'Laporan yang sudah ada foto buktinya. Tekan Lihat bukti untuk membuka.'],
+        'menunggu' => [
+            'title' => 'Cek laporan',
+            'hint' => 'Validasi atau tolak',
+            'icon' => 'ph-clock',
+            'todo' => 'Langkah 1: Periksa foto, patokan, dan lokasi laporan masuk. Tekan Valid jika sesuai, atau Tolak jika tidak valid.',
+        ],
+        'diverifikasi' => [
+            'title' => 'Siap diproses',
+            'hint' => 'Klik Mulai proses',
+            'icon' => 'ph-shield-check',
+            'todo' => 'Langkah 2: Laporan sudah valid. Tekan Mulai proses saat petugas siap menangani lokasi di lapangan.',
+        ],
+        'diproses' => [
+            'title' => 'Sedang diproses',
+            'hint' => 'Wajib bukti untuk selesai',
+            'icon' => 'ph-truck',
+            'todo' => 'Langkah 3: Sedang ditangani. Kalau sudah selesai proses, tekan Kirim bukti & selesai dan unggah foto bukti terlebih dahulu.',
+        ],
+        'tuntas' => [
+            'title' => 'Selesai',
+            'hint' => 'Sudah ada bukti',
+            'icon' => 'ph-check-circle',
+            'todo' => 'Langkah 4: Laporan yang sudah tuntas ditangani lengkap dengan foto bukti. Tekan Lihat bukti untuk memeriksa.',
+        ],
     ];
-    $tabs = ['menunggu' => 'Cek laporan', 'diverifikasi' => 'Tangani & kirim bukti', 'tuntas' => 'Selesai', 'ditolak' => 'Ditolak', 'semua' => 'Semua laporan'];
+    $tabs = [
+        'menunggu' => 'Cek laporan',
+        'diverifikasi' => 'Siap diproses',
+        'diproses' => 'Sedang diproses',
+        'tuntas' => 'Selesai',
+        'ditolak' => 'Ditolak',
+        'semua' => 'Semua laporan',
+    ];
     $dates = ['' => 'Semua tanggal', 'hari_ini' => 'Hari ini', '7_hari' => '7 hari terakhir', 'bulan_ini' => 'Bulan ini'];
     $sorts = ['terbaru' => 'Terbaru', 'dukungan' => 'Dukungan terbanyak'];
 
@@ -28,11 +56,11 @@
         default => null,
     };
 
-    // Filter selain status dipakai juga untuk angka di tab, supaya angkanya sesuai isi daftar
+    // Filter selain status dipakai juga untuk angka di tab, supaya angkanya selalu sinkron
     $filtered = array_values(array_filter($reports, fn (array $r): bool => ($category === '' || $r['category'] === $category)
         && ($village === '' || $r['kelurahan'] === $village)
         && ($since === null || \Illuminate\Support\Carbon::parse($r['reported_at'])->gte($since))
-        && ($search === '' || str_contains($r['code'], $search))));
+        && ($search === '' || str_contains($r['code'], $search) || str_contains(strtoupper($r['address'].' '.$r['kelurahan']), $search))));
 
     $counts = array_count_values(array_column($filtered, 'status'));
     $counts['semua'] = count($filtered);
@@ -44,8 +72,12 @@
 
     $hasFilter = $category !== '' || $village !== '' || $date !== '' || $search !== '';
     $query = fn (array $change): array => array_filter(array_merge([
-        'status' => $status === 'menunggu' ? null : $status, 'kategori' => $category ?: null, 'kelurahan' => $village ?: null,
-        'tanggal' => $date ?: null, 'urut' => $sort === 'terbaru' ? null : $sort, 'cari' => $search ?: null,
+        'status' => $status === 'menunggu' ? null : $status,
+        'kategori' => $category ?: null,
+        'kelurahan' => $village ?: null,
+        'tanggal' => $date ?: null,
+        'urut' => $sort === 'terbaru' ? null : $sort,
+        'cari' => $search ?: null,
     ], $change));
 @endphp
 
@@ -54,32 +86,44 @@
         <header class="page-head d-flex flex-wrap align-items-end justify-content-between gap-3 mb-3 mb-lg-4">
             <div>
                 <h1 class="page-title mb-1">Daftar laporan</h1>
-                <p class="text-secondary mb-0"><i class="ph ph-buildings"></i> Wilayah {{ $unit }} · {{ count($reports) }} laporan</p>
+                <p class="text-secondary mb-0">
+                    <i class="ph ph-buildings"></i> Wilayah {{ $unit }} · <strong>{{ count($reports) }} laporan</strong>
+                </p>
             </div>
             <form method="POST" action="{{ route('petugas.laporan.reset') }}">
                 @csrf
-                <button type="submit" class="btn btn-link btn-sm text-secondary p-0"><i class="ph ph-arrow-counter-clockwise"></i> Kembalikan data contoh</button>
+                <button type="submit" class="btn btn-outline-primary btn-sm px-3" style="min-height: 40px;">
+                    <i class="ph ph-arrow-counter-clockwise"></i> Kembalikan data contoh
+                </button>
             </form>
         </header>
 
         @if (session('status'))
-            <div class="alert alert-success rounded-4 d-flex align-items-center gap-2 border-0 bg-mint text-primary" role="status">
+            <div class="alert alert-success rounded-4 d-flex align-items-center gap-2 border-0 bg-mint text-primary fw-semibold" role="status">
                 <i class="ph-bold ph-check-circle"></i>{{ session('status') }}
             </div>
         @endif
 
         @error('action')
-            <div class="alert rounded-4 d-flex align-items-center gap-2 border-0 status-ditolak" role="alert"><i class="ph-bold ph-warning"></i>{{ $message }}</div>
+            <div class="alert rounded-4 d-flex align-items-center gap-2 border-0 status-ditolak fw-semibold" role="alert">
+                <i class="ph-bold ph-warning"></i>{{ $message }}
+            </div>
         @enderror
 
-        {{-- Langkah kerja petugas: 1 cek → 2 tangani & kirim bukti → 3 selesai --}}
-        <nav class="flow-tabs mb-2" aria-label="Langkah penanganan laporan">
+        {{-- 4 Langkah Penanganan Laporan (Warna interaktif sesuai status) --}}
+        <nav class="flow-tabs flow-tabs-4 mb-2" aria-label="Langkah penanganan laporan">
             @foreach ($steps as $key => $step)
-                @if (! $loop->first)<i class="ph-bold ph-caret-right flow-tabs-arrow" aria-hidden="true"></i>@endif
+                @if (! $loop->first)
+                    <i class="ph-bold ph-caret-right flow-tabs-arrow" aria-hidden="true"></i>
+                @endif
                 <a href="{{ route('petugas.laporan', $query(['status' => $key === 'menunggu' ? null : $key])) }}"
-                   class="flow-tab {{ $status === $key ? 'is-active' : '' }}" @if ($status === $key) aria-current="page" @endif>
-                    <span class="flow-tab-num">{{ $loop->iteration }}</span>
+                   class="flow-tab flow-tab-{{ $key }} {{ $status === $key ? 'is-active' : '' }}"
+                   @if ($status === $key) aria-current="page" @endif>
+                    <span class="flow-tab-num">
+                        <i class="ph-bold {{ $step['icon'] }}"></i>
+                    </span>
                     <span class="flex-grow-1 min-w-0">
+                        <span class="flow-tab-step">Tahap {{ $loop->iteration }}</span>
                         <span class="flow-tab-title">{{ $step['title'] }}</span>
                         <span class="flow-tab-hint">{{ $step['hint'] }}</span>
                     </span>
@@ -87,76 +131,107 @@
                 </a>
             @endforeach
         </nav>
-        <div class="d-flex flex-wrap gap-2 mb-3">
-            @foreach (['ditolak' => 'ph-x-circle', 'semua' => 'ph-list'] as $key => $icon)
-                <a href="{{ route('petugas.laporan', $query(['status' => $key])) }}" class="flow-extra {{ $status === $key ? 'is-active' : '' }}" @if ($status === $key) aria-current="page" @endif>
-                    <i class="ph-bold {{ $icon }}"></i>{{ $tabs[$key] }} <span class="count">{{ $counts[$key] ?? 0 }}</span>
+
+        {{-- Tab tambahan: Ditolak & Semua laporan --}}
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+            <div class="d-flex flex-wrap gap-2">
+                @foreach (['ditolak' => 'ph-x-circle', 'semua' => 'ph-list-bullets'] as $key => $icon)
+                    <a href="{{ route('petugas.laporan', $query(['status' => $key])) }}"
+                       class="flow-extra flow-extra-{{ $key }} {{ $status === $key ? 'is-active' : '' }}"
+                       @if ($status === $key) aria-current="page" @endif>
+                        <i class="ph-bold {{ $icon }}"></i>
+                        <span>{{ $tabs[$key] }}</span>
+                        <span class="count">{{ $counts[$key] ?? 0 }}</span>
+                    </a>
+                @endforeach
+            </div>
+            @if ($hasFilter)
+                <a href="{{ route('petugas.laporan', array_filter(['status' => $status === 'menunggu' ? null : $status])) }}"
+                   class="btn btn-sm btn-link text-decoration-none px-0 fw-semibold">
+                    <i class="ph-bold ph-x-circle"></i> Hapus semua filter
                 </a>
-            @endforeach
+            @endif
         </div>
 
-        {{-- Filter lain: berubah langsung saat dipilih --}}
-        <form method="GET" action="{{ route('petugas.laporan') }}" class="filter-bar mb-3 mb-lg-4" role="search">
-            @if ($status !== 'semua')<input type="hidden" name="status" value="{{ $status }}">@endif
-            <div class="filter-search">
-                <label for="cari" class="visually-hidden">Cari nomor laporan</label>
-                <i class="ph ph-magnifying-glass" aria-hidden="true"></i>
-                <input type="search" id="cari" name="cari" class="form-control" value="{{ $search }}" placeholder="Cari nomor, contoh 0019" autocomplete="off">
+        {{-- Baris Filter & Pencarian: lebar lega agar teks tidak terpotong --}}
+        <form method="GET" action="{{ route('petugas.laporan') }}" class="filter-bar-clean mb-3 mb-lg-4" role="search">
+            @if ($status !== 'menunggu')
+                <input type="hidden" name="status" value="{{ $status }}">
+            @endif
+
+            <div class="filter-search-row">
+                <div class="filter-search flex-grow-1">
+                    <label for="cari" class="visually-hidden">Cari nomor atau lokasi laporan</label>
+                    <i class="ph ph-magnifying-glass" aria-hidden="true"></i>
+                    <input type="search" id="cari" name="cari" class="form-control" value="{{ $search }}" placeholder="Cari nomor laporan (misal 0019) atau alamat..." autocomplete="off">
+                </div>
+                <button type="submit" class="btn btn-primary px-4 flex-shrink-0">
+                    <i class="ph-bold ph-magnifying-glass"></i>Cari
+                </button>
             </div>
-            <div>
-                <label for="kategori" class="visually-hidden">Kategori</label>
-                <select id="kategori" name="kategori" class="form-select" onchange="this.form.submit()">
-                    <option value="">Semua kategori</option>
-                    @foreach ($categories as $value => $label)
-                        <option value="{{ $value }}" @selected($category === $value)>{{ $label }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div>
-                <label for="kelurahan" class="visually-hidden">Kelurahan</label>
-                <select id="kelurahan" name="kelurahan" class="form-select" onchange="this.form.submit()">
-                    <option value="">Semua kelurahan</option>
-                    @foreach ($villages as $v)
-                        <option value="{{ $v }}" @selected($village === $v)>{{ $v }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div>
-                <label for="tanggal" class="visually-hidden">Tanggal</label>
-                <select id="tanggal" name="tanggal" class="form-select" onchange="this.form.submit()">
-                    @foreach ($dates as $value => $label)
-                        <option value="{{ $value }}" @selected($date === $value)>{{ $label }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div>
-                <label for="urut" class="visually-hidden">Urutkan</label>
-                <select id="urut" name="urut" class="form-select" onchange="this.form.submit()">
-                    @foreach ($sorts as $value => $label)
-                        <option value="{{ $value }}" @selected($sort === $value)>Urut: {{ $label }}</option>
-                    @endforeach
-                </select>
+
+            <div class="filter-selects-grid">
+                <div>
+                    <label for="kategori" class="visually-hidden">Kategori</label>
+                    <select id="kategori" name="kategori" class="form-select {{ $category ? 'is-filtered' : '' }}" onchange="this.form.submit()">
+                        <option value="">Semua kategori</option>
+                        @foreach ($categories as $value => $label)
+                            <option value="{{ $value }}" @selected($category === $value)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label for="kelurahan" class="visually-hidden">Kelurahan</label>
+                    <select id="kelurahan" name="kelurahan" class="form-select {{ $village ? 'is-filtered' : '' }}" onchange="this.form.submit()">
+                        <option value="">Semua kelurahan</option>
+                        @foreach ($villages as $v)
+                            <option value="{{ $v }}" @selected($village === $v)>{{ $v }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label for="tanggal" class="visually-hidden">Tanggal</label>
+                    <select id="tanggal" name="tanggal" class="form-select {{ $date ? 'is-filtered' : '' }}" onchange="this.form.submit()">
+                        @foreach ($dates as $value => $label)
+                            <option value="{{ $value }}" @selected($date === $value)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label for="urut" class="visually-hidden">Urutkan</label>
+                    <select id="urut" name="urut" class="form-select {{ $sort !== 'terbaru' ? 'is-filtered' : '' }}" onchange="this.form.submit()">
+                        @foreach ($sorts as $value => $label)
+                            <option value="{{ $value }}" @selected($sort === $value)>Urut: {{ $label }}</option>
+                        @endforeach
+                    </select>
+                </div>
             </div>
         </form>
 
         @if (count($shown) === 0)
             <div class="empty-state">
                 <span class="icon-circle mb-3"><i class="ph ph-tray"></i></span>
-                <h2 class="dash-title mb-1">{{ $hasFilter ? 'Tidak ada laporan yang cocok' : 'Tidak ada laporan di langkah ini' }}</h2>
-                <p class="text-secondary mb-3">{{ $hasFilter ? 'Coba ganti langkah atau hapus filter.' : 'Semua sudah beres. Cek langkah lain.' }}</p>
+                <h2 class="dash-title mb-1">{{ $hasFilter ? 'Tidak ada laporan yang cocok' : 'Tidak ada laporan di tahap ini' }}</h2>
+                <p class="text-secondary mb-3">{{ $hasFilter ? 'Coba ubah kata kunci atau hapus filter.' : 'Semua laporan di tahap ini sudah selesai ditangani.' }}</p>
                 <a href="{{ $hasFilter ? route('petugas.laporan', array_filter(['status' => $status === 'menunggu' ? null : $status])) : route('petugas.laporan', ['status' => 'semua']) }}" class="btn btn-outline-primary px-4">{{ $hasFilter ? 'Hapus filter' : 'Lihat semua laporan' }}</a>
             </div>
         @else
             <section class="dash-card p-0 overflow-hidden">
-                <div class="d-flex justify-content-between align-items-start gap-3 px-3 px-md-4 pt-3 pb-2">
-                    <span class="small text-secondary">
-                        <strong style="color: var(--tn-ink);">{{ count($shown) }} laporan{{ $hasFilter ? ' sesuai filter' : '' }}.</strong>
-                        @isset($steps[$status]){{ $steps[$status]['todo'] }}@endisset
-                        @if ($status === 'ditolak') Tekan Lihat alasan untuk membuka penjelasan yang dikirim ke pelapor.@endif
-                    </span>
-                    @if ($hasFilter)
-                        <a href="{{ route('petugas.laporan', array_filter(['status' => $status === 'menunggu' ? null : $status])) }}" class="small fw-semibold text-nowrap">Hapus filter</a>
-                    @endif
+                {{-- Banner Panduan Kontekstual sesuai Tab yang Dibuka --}}
+                <div class="step-guide-banner step-guide-{{ $status }}">
+                    <div class="d-flex align-items-start gap-2">
+                        <i class="ph-bold {{ $steps[$status]['icon'] ?? ($status === 'ditolak' ? 'ph-x-circle' : 'ph-list-bullets') }} mt-1 flex-shrink-0"></i>
+                        <div class="small">
+                            <strong style="color: var(--tn-ink);">{{ count($shown) }} laporan{{ $hasFilter ? ' sesuai filter' : '' }}.</strong>
+                            @isset($steps[$status])
+                                <span>{{ $steps[$status]['todo'] }}</span>
+                            @elseif ($status === 'ditolak')
+                                <span>Laporan yang ditolak tetap tercatat agar pelapor tahu alasannya. Tekan Lihat alasan untuk membuka rincian.</span>
+                            @else
+                                <span>Menampilkan seluruh laporan dari semua tahap. Klik baris laporan untuk melihat foto, peta, dan riwayat lengkap.</span>
+                            @endisset
+                        </div>
+                    </div>
                 </div>
 
                 <ol class="officer-list list-unstyled mb-0">
@@ -225,7 +300,7 @@
         </div>
     </div>
 
-    {{-- ===== Modal Selesai (aksi cepat) ===== --}}
+    {{-- ===== Modal Selesai: Wajib unggah foto bukti & pilih keterangan baru bisa selesai ===== --}}
     <div class="modal fade" id="completeModal" tabindex="-1" aria-labelledby="completeModalTitle" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
             <form method="POST" action="{{ $reopen === 'complete' ? route('petugas.laporan.update', $reopenCode) : '' }}" enctype="multipart/form-data" class="modal-content rounded-5 border-0" data-validate novalidate data-action-template="{{ route('petugas.laporan.update', '__CODE__') }}">
@@ -236,27 +311,43 @@
                 <div class="modal-header border-0 pb-0">
                     <div>
                         <div class="text-caption text-secondary" data-code-label>{{ $reopen === 'complete' ? $reopenCode : '' }}</div>
-                        <h2 class="dash-title" id="completeModalTitle">Kirim bukti</h2>
+                        <h2 class="dash-title" id="completeModalTitle">Kirim bukti untuk menyelesaikan</h2>
                     </div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
                 </div>
                 <div class="modal-body">
+                    {{-- Ringkasan Syarat Wajib Sebelum Selesai (Interaktif) --}}
+                    <div class="proof-checklist mb-3" id="q_checklist">
+                        <div class="text-caption fw-bold text-uppercase mb-1" style="letter-spacing: .04em;">Syarat wajib sebelum selesai:</div>
+                        <div class="d-flex flex-column gap-1 small">
+                            <div class="proof-check-item" id="q_checkPhoto">
+                                <i class="ph-bold ph-circle"></i>
+                                <span>1. Unggah foto bukti kondisi terbaru</span>
+                            </div>
+                            <div class="proof-check-item" id="q_checkType">
+                                <i class="ph-bold ph-circle"></i>
+                                <span>2. Pilih keterangan penyelesaian</span>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="mb-3">
-                        <span class="form-label d-block">Foto bukti</span>
+                        <span class="form-label d-block">Foto bukti <span class="text-danger">*</span></span>
                         <label for="q_proof" id="q_proofDrop" class="photo-drop proof-drop {{ $errors->has('proof') ? 'is-invalid-group' : '' }}">
                             <span class="photo-drop-empty">
                                 <span class="icon-circle mb-1"><i class="ph ph-camera"></i></span>
-                                <span class="fw-semibold" style="color: var(--tn-ink);">Ambil foto lokasi sekarang</span>
+                                <span class="fw-semibold" style="color: var(--tn-ink);">Ambil atau pilih foto bukti sekarang</span>
                                 <span class="text-caption text-secondary">JPG, PNG, atau WebP, maksimal 5 MB</span>
                             </span>
                             <img id="q_proofPreview" alt="Pratinjau foto bukti" class="d-none">
+                            <span class="photo-retake d-none" id="q_proofRetake"><i class="ph-bold ph-arrows-clockwise"></i>Ganti foto</span>
                         </label>
-                        <input type="file" id="q_proof" name="proof" accept="image/jpeg,image/png,image/webp" capture="environment" class="visually-hidden" required data-msg="Foto bukti wajib dilampirkan.">
+                        <input type="file" id="q_proof" name="proof" accept="image/jpeg,image/png,image/webp" capture="environment" class="visually-hidden" required data-msg="Foto bukti wajib dilampirkan sebelum menyelesaikan laporan.">
                         @error('proof')<div class="field-error mt-1"><i class="ph-bold ph-warning-circle"></i>{{ $message }}</div>@enderror
                     </div>
 
                     <div class="mb-3">
-                        <div class="form-label">Keterangan penyelesaian</div>
+                        <div class="form-label">Keterangan penyelesaian <span class="text-danger">*</span></div>
                         <div class="category-list {{ $errors->has('completion_type') ? 'is-invalid-group' : '' }}" data-field-group="Keterangan penyelesaian">
                             @foreach (\App\Http\Controllers\PetugasReportController::COMPLETION_TYPES as $value => $label)
                                 <input type="radio" class="btn-check" name="completion_type" id="q_completion_{{ $value }}" value="{{ $value }}" @checked($reopen === 'complete' && old('completion_type') === $value) required>
@@ -264,7 +355,7 @@
                                     <span class="category-icon"><i class="ph {{ $value === 'ditangani_petugas' ? 'ph-broom' : 'ph-sparkle' }}"></i></span>
                                     <span class="flex-grow-1">
                                         <span class="d-block fw-semibold">{{ $label }}</span>
-                                        <span class="d-block text-caption text-secondary">{{ $value === 'ditangani_petugas' ? 'Petugas yang membersihkan' : 'Lokasi sudah bersih saat petugas datang' }}</span>
+                                        <span class="d-block text-caption text-secondary">{{ $value === 'ditangani_petugas' ? 'Petugas yang membersihkan lokasi' : 'Lokasi sudah bersih saat petugas datang' }}</span>
                                     </span>
                                     <span class="category-radio" aria-hidden="true"></span>
                                 </label>
@@ -281,7 +372,10 @@
                 </div>
                 <div class="modal-footer border-0 pt-0">
                     <button type="button" class="btn btn-outline-primary" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn btn-primary flex-grow-1"><i class="ph-bold ph-paper-plane-tilt"></i>Kirim bukti &amp; selesai</button>
+                    <button type="submit" id="q_completeSubmit" class="btn btn-primary btn-proof-locked flex-grow-1">
+                        <i class="ph-bold ph-lock" id="q_completeIcon"></i>
+                        <span id="q_completeLabel">Lengkapi bukti dulu untuk selesai</span>
+                    </button>
                 </div>
             </form>
         </div>
@@ -292,6 +386,34 @@
     <script src="{{ asset('js/form-validation.js') }}?v={{ filemtime(public_path('js/form-validation.js')) }}"></script>
     <script>
         (function () {
+            const proofInput = document.getElementById('q_proof');
+            const proofDrop = document.getElementById('q_proofDrop');
+            const proofPreview = document.getElementById('q_proofPreview');
+            const proofRetake = document.getElementById('q_proofRetake');
+            const checkPhoto = document.getElementById('q_checkPhoto');
+            const checkType = document.getElementById('q_checkType');
+            const completeSubmit = document.getElementById('q_completeSubmit');
+            const completeIcon = document.getElementById('q_completeIcon');
+            const completeLabel = document.getElementById('q_completeLabel');
+            const completeForm = document.querySelector('#completeModal form');
+
+            // Perbarui status checklist syarat wajib bukti selesai secara interaktif
+            function syncCompleteChecklist() {
+                const hasPhoto = proofInput && proofInput.files && proofInput.files.length > 0;
+                const hasType = completeForm && completeForm.querySelector('input[name="completion_type"]:checked') !== null;
+
+                checkPhoto.classList.toggle('is-done', hasPhoto);
+                checkPhoto.querySelector('i').className = hasPhoto ? 'ph-bold ph-check-circle' : 'ph-bold ph-circle';
+
+                checkType.classList.toggle('is-done', hasType);
+                checkType.querySelector('i').className = hasType ? 'ph-bold ph-check-circle' : 'ph-bold ph-circle';
+
+                const ready = hasPhoto && hasType;
+                completeSubmit.classList.toggle('btn-proof-locked', !ready);
+                completeIcon.className = ready ? 'ph-bold ph-check-circle' : 'ph-bold ph-lock';
+                completeLabel.textContent = ready ? 'Kirim bukti & tandai selesai' : 'Lengkapi bukti dulu untuk selesai';
+            }
+
             // Isi nomor laporan ke modal sesuai tombol yang diklik
             ['rejectModal', 'completeModal'].forEach(function (id) {
                 const modal = document.getElementById(id);
@@ -300,11 +422,11 @@
                     const button = event.relatedTarget;
                     if (!button) { return; }
                     const code = button.dataset.code;
-                    // setAttribute, karena form.action tertutup input bernama "action"
                     form.setAttribute('action', form.dataset.actionTemplate.replace('__CODE__', code));
                     form.querySelector('input[name="code"]').value = code;
                     form.querySelector('[data-code-label]').textContent = code;
                     form.querySelectorAll('.js-error').forEach(function (e) { e.remove(); });
+                    form.querySelectorAll('.is-invalid-group').forEach(function (e) { e.classList.remove('is-invalid-group'); });
 
                     if (id === 'rejectModal') {
                         const duplicate = button.dataset.duplicate;
@@ -312,6 +434,16 @@
                         form.querySelector('#q_original_code').value = duplicate || '';
                         form.querySelector('#q_reject_note').value = '';
                         syncReason();
+                    }
+
+                    if (id === 'completeModal') {
+                        form.reset();
+                        form.querySelector('input[name="code"]').value = code;
+                        proofPreview.classList.add('d-none');
+                        proofPreview.removeAttribute('src');
+                        proofRetake.classList.add('d-none');
+                        proofDrop.classList.remove('has-photo');
+                        syncCompleteChecklist();
                     }
                 });
             });
@@ -329,16 +461,21 @@
             rejectForm.querySelectorAll('input[name="reason"]').forEach(function (r) { r.addEventListener('change', syncReason); });
             syncReason();
 
-            // Pratinjau foto bukti
-            const proof = document.getElementById('q_proof');
-            proof.addEventListener('change', function () {
-                const file = proof.files[0];
-                if (!file) { return; }
-                const preview = document.getElementById('q_proofPreview');
-                preview.src = URL.createObjectURL(file);
-                preview.classList.remove('d-none');
-                document.getElementById('q_proofDrop').classList.add('has-photo');
+            // Pratinjau foto bukti & sinkronisasi checklist
+            proofInput.addEventListener('change', function () {
+                const file = proofInput.files[0];
+                if (file) {
+                    proofPreview.src = URL.createObjectURL(file);
+                    proofPreview.classList.remove('d-none');
+                    proofRetake.classList.remove('d-none');
+                    proofDrop.classList.add('has-photo');
+                }
+                syncCompleteChecklist();
             });
+            completeForm.querySelectorAll('input[name="completion_type"]').forEach(function (radio) {
+                radio.addEventListener('change', syncCompleteChecklist);
+            });
+            syncCompleteChecklist();
 
             // Buka lagi modal yang gagal disimpan supaya pesan kesalahannya terlihat
             @if ($reopen === 'reject' || $reopen === 'complete')

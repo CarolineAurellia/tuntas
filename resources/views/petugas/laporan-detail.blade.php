@@ -1,4 +1,4 @@
-{{-- Detail & verifikasi laporan (PRD halaman 17). Panel aksi kanan berubah sesuai status. --}}
+{{-- Detail & verifikasi laporan (PRD halaman 17). Alur 4 tahap: Cek -> Siap diproses -> Sedang diproses (wajib bukti) -> Tuntas. --}}
 @extends('layouts.petugas', ['title' => $report['code'].' - Tuntas'])
 
 @php
@@ -7,8 +7,9 @@
     $original = $report['duplicate_of'] ? ($reports[$report['duplicate_of']] ?? null) : null;
     $navigateUrl = 'https://www.google.com/maps/dir/?api=1&destination='.$report['lat'].','.$report['lng'];
     $photo = $report['photo'] ? asset('images/hero.jpg') : null;
+    $proofUrl = ! empty($report['completion']['proof_file']) ? route('petugas.laporan.proof', $report['code']) : null;
     $history = array_reverse($report['history']);
-    $stepIndex = ['menunggu' => 0, 'diverifikasi' => 1, 'tuntas' => 2][$status] ?? null;
+    $stepIndex = ['menunggu' => 0, 'diverifikasi' => 1, 'diproses' => 2, 'tuntas' => 3][$status] ?? null;
 
     $mapPoint = [[
         'id' => $report['code'], 'lat' => $report['lat'], 'lng' => $report['lng'], 'status' => $status,
@@ -32,13 +33,16 @@
     <div class="app-content">
         {{-- Judul --}}
         <div class="d-flex align-items-start gap-2 mb-3 mb-lg-4">
-            <a href="{{ route('petugas.laporan') }}" class="btn btn-link p-0 text-secondary flex-shrink-0" style="min-height: 44px; min-width: 44px;" aria-label="Kembali ke daftar laporan">
+            <a href="{{ route('petugas.laporan', ['status' => $status === 'menunggu' ? null : $status]) }}" class="btn btn-link p-0 text-secondary flex-shrink-0" style="min-height: 44px; min-width: 44px;" aria-label="Kembali ke daftar laporan">
                 <i class="ph ph-arrow-left" style="font-size: 1.5rem;"></i>
             </a>
             <div class="flex-grow-1 min-w-0">
                 <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
-                    <span class="text-caption text-secondary">{{ $report['code'] }}</span>
+                    <span class="text-caption fw-semibold text-secondary">{{ $report['code'] }}</span>
                     <x-status-badge :status="$status" />
+                    @if ($report['supports'] >= 5 && in_array($status, ['menunggu', 'diverifikasi', 'diproses'], true))
+                        <span class="badge-status badge-butter"><i class="ph-bold ph-fire"></i>Prioritas · {{ $report['supports'] }} dukungan</span>
+                    @endif
                 </div>
                 <h1 class="page-title mb-0">{{ $categoryName }}</h1>
                 <div class="small text-secondary mt-1"><i class="ph ph-map-pin"></i> {{ $report['kelurahan'] }} · dilaporkan {{ $report['reported_label'] }}</div>
@@ -51,13 +55,13 @@
             </div>
         @endif
         @error('action')
-            <div class="alert rounded-4 d-flex align-items-center gap-2 border-0 status-ditolak" role="alert"><i class="ph-bold ph-warning"></i>{{ $message }}</div>
+            <div class="alert rounded-4 d-flex align-items-center gap-2 border-0 status-ditolak fw-semibold" role="alert"><i class="ph-bold ph-warning"></i>{{ $message }}</div>
         @enderror
 
-        {{-- Progres status --}}
+        {{-- Progres status 4 tahap --}}
         @if ($stepIndex !== null)
             <ol class="flow-steps mb-3 mb-lg-4" aria-label="Tahap penanganan">
-                @foreach (['Cek laporan', 'Tangani & kirim bukti', 'Selesai'] as $i => $label)
+                @foreach (['Cek laporan', 'Siap diproses', 'Sedang diproses', 'Selesai'] as $i => $label)
                     <li class="{{ $i < $stepIndex ? 'is-done' : ($i === $stepIndex ? 'is-current' : '') }}" @if ($i === $stepIndex) aria-current="step" @endif>
                         <span class="flow-dot">@if ($i < $stepIndex)<i class="ph-bold ph-check"></i>@else{{ $i + 1 }}@endif</span>
                         <span class="flow-label">{{ $label }}</span>
@@ -74,12 +78,12 @@
                         <div class="col-6">
                             <div class="evidence-photo" @if ($photo) style="background-image: url('{{ $photo }}');" @endif>
                                 @unless ($photo)<i class="ph ph-image"></i>@endunless
-                                <span class="evidence-tag">Sebelum</span>
+                                <span class="evidence-tag">Sebelum · foto warga</span>
                             </div>
                         </div>
                         <div class="col-6">
-                            <div class="evidence-photo evidence-after">
-                                <i class="ph ph-check-circle"></i>
+                            <div class="evidence-photo evidence-after" @if ($proofUrl) style="background-image: url('{{ $proofUrl }}');" @endif>
+                                @unless ($proofUrl)<i class="ph ph-check-circle"></i>@endunless
                                 <span class="evidence-tag">Sesudah · foto bukti</span>
                             </div>
                         </div>
@@ -108,7 +112,7 @@
                 <section class="dash-card">
                     <h2 class="dash-title mb-3">Data laporan</h2>
                     <div class="landmark-box mb-3">
-                        <span class="text-caption fw-semibold text-uppercase" style="letter-spacing: .04em;">Patokan</span>
+                        <span class="text-caption fw-semibold text-uppercase" style="letter-spacing: .04em;">Patokan lokasi</span>
                         <div class="fw-semibold">{{ $report['landmark'] }}</div>
                     </div>
                     <dl class="detail-list mb-0">
@@ -135,11 +139,11 @@
                 </section>
             </div>
 
-            {{-- ===== Kanan: aksi, lokasi, riwayat ===== --}}
+            {{-- ===== Kanan: panel aksi per langkah ===== --}}
             <div class="col-lg-5 d-flex flex-column gap-3">
-                <section class="action-panel" aria-labelledby="actionTitle">
+                <section class="action-panel action-panel-{{ $status }}" aria-labelledby="actionTitle">
                     @if ($status === 'menunggu')
-                        <div class="step-eyebrow">Langkah 1 dari 3</div>
+                        <div class="step-eyebrow">Tahap 1 dari 4 · Cek laporan</div>
                         <h2 id="actionTitle" class="dash-title mb-1">Periksa laporan ini</h2>
                         <p class="small text-secondary mb-3">Pastikan sebelum memutuskan:</p>
                         <ul class="check-list mb-3">
@@ -197,30 +201,61 @@
                         </form>
 
                     @elseif ($status === 'diverifikasi')
-                        <div class="step-eyebrow">Langkah 2 dari 3</div>
+                        <div class="step-eyebrow" style="color: #1E4F9A;">Tahap 2 dari 4 · Siap diproses</div>
+                        <h2 id="actionTitle" class="dash-title mb-1">Mulai proses penanganan</h2>
+                        <p class="small text-secondary mb-3">Laporan sudah valid. Klik <strong>Mulai proses</strong> saat kamu berangkat atau mulai membersihkan lokasi.</p>
+                        <a href="{{ $navigateUrl }}" target="_blank" rel="noopener" class="btn btn-outline-primary w-100 mb-2"><i class="ph-bold ph-navigation-arrow"></i>Buka navigasi ke lokasi</a>
+
+                        <form method="POST" action="{{ route('petugas.laporan.update', $report['code']) }}">
+                            @csrf
+                            <input type="hidden" name="action" value="process">
+                            <button type="submit" class="btn btn-step-process w-100"><i class="ph-bold ph-truck"></i>Mulai proses</button>
+                            <p class="text-caption text-secondary mb-0 mt-2">Setelah proses selesai, kamu wajib melampirkan foto bukti di tahap berikutnya agar laporan bisa berstatus Tuntas.</p>
+                        </form>
+
+                    @elseif ($status === 'diproses')
+                        <div class="step-eyebrow" style="color: #9A4508;">Tahap 3 dari 4 · Wajib bukti untuk selesai</div>
                         <h2 id="actionTitle" class="dash-title mb-1">Selesaikan penanganan</h2>
-                        <ol class="mini-steps mb-3"><li>Datangi lokasi (tombol Navigasi)</li><li>Bersihkan atau cek kondisinya</li><li>Foto kondisi sekarang, lalu kirim bukti</li></ol>
+                        <p class="small text-secondary mb-3">Kalau sudah selesai menangani lokasi, lengkapi bukti di bawah ini agar laporan bisa ditandai <strong>Tuntas</strong>.</p>
+
                         <a href="{{ $navigateUrl }}" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm w-100 mb-3"><i class="ph-bold ph-navigation-arrow"></i>Navigasi ke lokasi</a>
-                        <form method="POST" action="{{ route('petugas.laporan.update', $report['code']) }}" enctype="multipart/form-data" data-validate novalidate>
+
+                        {{-- Ringkasan Syarat Wajib Sebelum Selesai (Interaktif) --}}
+                        <div class="proof-checklist mb-3" id="detailChecklist">
+                            <div class="text-caption fw-bold text-uppercase mb-1" style="letter-spacing: .04em;">Syarat wajib sebelum selesai:</div>
+                            <div class="d-flex flex-column gap-1 small">
+                                <div class="proof-check-item" id="detailCheckPhoto">
+                                    <i class="ph-bold ph-circle"></i>
+                                    <span>1. Unggah foto bukti kondisi terbaru</span>
+                                </div>
+                                <div class="proof-check-item" id="detailCheckType">
+                                    <i class="ph-bold ph-circle"></i>
+                                    <span>2. Pilih keterangan penyelesaian</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <form method="POST" action="{{ route('petugas.laporan.update', $report['code']) }}" enctype="multipart/form-data" id="completeDetailForm" data-validate novalidate>
                             @csrf
                             <input type="hidden" name="action" value="complete">
 
                             <div class="mb-3">
-                                <span class="form-label d-block">Foto bukti</span>
+                                <span class="form-label d-block">Foto bukti <span class="text-danger">*</span></span>
                                 <label for="proof" id="proofDrop" class="photo-drop proof-drop {{ $errors->has('proof') ? 'is-invalid-group' : '' }}">
                                     <span class="photo-drop-empty">
                                         <span class="icon-circle mb-1"><i class="ph ph-camera"></i></span>
-                                        <span class="fw-semibold" style="color: var(--tn-ink);">Ambil foto lokasi sekarang</span>
+                                        <span class="fw-semibold" style="color: var(--tn-ink);">Ambil atau pilih foto bukti sekarang</span>
                                         <span class="text-caption text-secondary">JPG, PNG, atau WebP, maksimal 5 MB</span>
                                     </span>
                                     <img id="proofPreview" alt="Pratinjau foto bukti" class="d-none">
+                                    <span class="photo-retake d-none" id="proofRetake"><i class="ph-bold ph-arrows-clockwise"></i>Ganti foto</span>
                                 </label>
-                                <input type="file" id="proof" name="proof" accept="image/jpeg,image/png,image/webp" capture="environment" class="visually-hidden" required data-msg="Foto bukti wajib dilampirkan.">
+                                <input type="file" id="proof" name="proof" accept="image/jpeg,image/png,image/webp" capture="environment" class="visually-hidden" required data-msg="Foto bukti wajib dilampirkan sebelum menyelesaikan laporan.">
                                 @error('proof')<div class="field-error mt-1"><i class="ph-bold ph-warning-circle"></i>{{ $message }}</div>@enderror
                             </div>
 
                             <div class="mb-3">
-                                <div class="form-label">Keterangan penyelesaian</div>
+                                <div class="form-label">Keterangan penyelesaian <span class="text-danger">*</span></div>
                                 <div class="category-list {{ $errors->has('completion_type') ? 'is-invalid-group' : '' }}" data-field-group="Keterangan penyelesaian">
                                     @foreach ($completionTypes as $value => $label)
                                         <input type="radio" class="btn-check" name="completion_type" id="completion_{{ $value }}" value="{{ $value }}" @checked(old('completion_type') === $value) required>
@@ -242,12 +277,15 @@
                                 <textarea id="completeNote" name="note" rows="2" class="form-control" maxlength="500" placeholder="Contoh: sampah diangkut 1 truk">{{ old('note') }}</textarea>
                             </div>
 
-                            <button type="submit" class="btn btn-primary w-100"><i class="ph-bold ph-paper-plane-tilt"></i>Kirim bukti &amp; selesai</button>
-                            <p class="text-caption text-secondary mb-0 mt-2">Pelapor mendapat +5 poin. Kedua keterangan dihitung terpisah di statistik publik.</p>
+                            <button type="submit" id="detailCompleteSubmit" class="btn btn-primary btn-proof-locked w-100">
+                                <i class="ph-bold ph-lock" id="detailCompleteIcon"></i>
+                                <span id="detailCompleteLabel">Lengkapi bukti dulu untuk selesai</span>
+                            </button>
+                            <p class="text-caption text-secondary mb-0 mt-2">Pelapor mendapat +5 poin setelah tuntas. Kedua keterangan dihitung terpisah di statistik publik.</p>
                         </form>
 
                     @elseif ($status === 'tuntas')
-                        <div class="step-eyebrow">Langkah 3 dari 3</div>
+                        <div class="step-eyebrow">Tahap 4 dari 4 · Selesai</div>
                         <h2 id="actionTitle" class="dash-title mb-2">Laporan tuntas</h2>
                         <div class="result-box status-tuntas mb-2">
                             <i class="ph-bold ph-check-circle"></i>
@@ -256,7 +294,7 @@
                                 @if ($report['completion']['note'])<div class="small">{{ $report['completion']['note'] }}</div>@endif
                             </div>
                         </div>
-                        <p class="text-caption text-secondary mb-0">Ditangani {{ $report['handler'] }}. Tidak ada aksi lagi.</p>
+                        <p class="text-caption text-secondary mb-0">Ditangani {{ $report['handler'] }}. Foto bukti sudah tersimpan dan laporan selesai.</p>
 
                     @elseif ($status === 'ditolak')
                         @php $reject = $report['reject']; @endphp
@@ -351,19 +389,52 @@
             });
         })();
 
-        // Pratinjau foto bukti
+        // Pratinjau foto bukti & sinkronisasi checklist syarat selesai
         (function () {
             const input = document.getElementById('proof');
-            if (!input) { return; }
+            const form = document.getElementById('completeDetailForm');
+            if (!input || !form) { return; }
+
             const drop = document.getElementById('proofDrop');
             const preview = document.getElementById('proofPreview');
+            const retake = document.getElementById('proofRetake');
+            const checkPhoto = document.getElementById('detailCheckPhoto');
+            const checkType = document.getElementById('detailCheckType');
+            const submitBtn = document.getElementById('detailCompleteSubmit');
+            const submitIcon = document.getElementById('detailCompleteIcon');
+            const submitLabel = document.getElementById('detailCompleteLabel');
+
+            function syncChecklist() {
+                const hasPhoto = input.files && input.files.length > 0;
+                const hasType = form.querySelector('input[name="completion_type"]:checked') !== null;
+
+                checkPhoto.classList.toggle('is-done', hasPhoto);
+                checkPhoto.querySelector('i').className = hasPhoto ? 'ph-bold ph-check-circle' : 'ph-bold ph-circle';
+
+                checkType.classList.toggle('is-done', hasType);
+                checkType.querySelector('i').className = hasType ? 'ph-bold ph-check-circle' : 'ph-bold ph-circle';
+
+                const ready = hasPhoto && hasType;
+                submitBtn.classList.toggle('btn-proof-locked', !ready);
+                submitIcon.className = ready ? 'ph-bold ph-check-circle' : 'ph-bold ph-lock';
+                submitLabel.textContent = ready ? 'Kirim bukti & tandai selesai' : 'Lengkapi bukti dulu untuk selesai';
+            }
+
             input.addEventListener('change', function () {
                 const file = input.files[0];
-                if (!file) { return; }
-                preview.src = URL.createObjectURL(file);
-                preview.classList.remove('d-none');
-                drop.classList.add('has-photo');
+                if (file) {
+                    preview.src = URL.createObjectURL(file);
+                    preview.classList.remove('d-none');
+                    retake.classList.remove('d-none');
+                    drop.classList.add('has-photo');
+                }
+                syncChecklist();
             });
+
+            form.querySelectorAll('input[name="completion_type"]').forEach(function (radio) {
+                radio.addEventListener('change', syncChecklist);
+            });
+            syncChecklist();
         })();
     </script>
 @endpush

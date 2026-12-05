@@ -46,14 +46,22 @@ test('nomor laporan yang tidak ada menampilkan 404', function () {
     $this->actingAs($this->petugas)->get('/petugas/laporan/TN-00000000-0000')->assertNotFound();
 });
 
-test('petugas memverifikasi laporan lalu langsung menandai selesai dengan foto bukti', function () {
+test('petugas memverifikasi, mulai proses, lalu menandai selesai dengan foto bukti wajib', function () {
     $this->actingAs($this->petugas)
         ->post('/petugas/laporan/TN-20261205-0021/status', ['action' => 'verify'])
         ->assertRedirect('/petugas/laporan/TN-20261205-0021')
         ->assertSessionHas('status');
 
+    $this->get('/petugas/laporan/TN-20261205-0021')->assertSee('Mulai proses penanganan');
+
+    // Tahap 2 -> Tahap 3: Mulai proses
+    $this->post('/petugas/laporan/TN-20261205-0021/status', ['action' => 'process'])
+        ->assertRedirect('/petugas/laporan/TN-20261205-0021')
+        ->assertSessionHas('status');
+
     $this->get('/petugas/laporan/TN-20261205-0021')->assertSee('Selesaikan penanganan');
 
+    // Tahap 3 -> Tahap 4: Wajib kirim bukti untuk selesai
     $this->post('/petugas/laporan/TN-20261205-0021/status', [
         'action' => 'complete',
         'completion_type' => 'ditangani_petugas',
@@ -64,8 +72,13 @@ test('petugas memverifikasi laporan lalu langsung menandai selesai dengan foto b
 });
 
 test('aksi yang tidak sesuai urutan status ditolak', function () {
+    // Belum diverifikasi dan belum diproses tidak bisa langsung selesai
     $this->actingAs($this->petugas)
         ->post('/petugas/laporan/TN-20261205-0021/status', ['action' => 'complete', 'completion_type' => 'ditangani_petugas', 'proof' => UploadedFile::fake()->image('bukti.jpg')])
+        ->assertSessionHasErrors('action');
+
+    // Baru diverifikasi (belum mulai proses) juga tidak bisa langsung selesai
+    $this->post('/petugas/laporan/TN-20261203-0011/status', ['action' => 'complete', 'completion_type' => 'ditangani_petugas', 'proof' => UploadedFile::fake()->image('bukti.jpg')])
         ->assertSessionHasErrors('action');
 });
 
@@ -110,20 +123,25 @@ test('tandai tuntas wajib foto bukti dan keterangan penyelesaian', function () {
         ->assertSee('Sudah bersih saat dicek');
 });
 
-test('daftar laporan dibuka di langkah 1 dengan tombol valid dan tolak', function () {
+test('daftar laporan dibuka di tahap 1 dengan tombol valid dan tolak serta menampilkan 4 tahap', function () {
     $this->actingAs($this->petugas)->get('/petugas/laporan')
         ->assertOk()
-        ->assertSeeInOrder(['Cek laporan', 'Tangani &amp; kirim bukti', 'Selesai'], false)
+        ->assertSeeInOrder(['Cek laporan', 'Siap diproses', 'Sedang diproses', 'Selesai'], false)
         ->assertSee('Valid')
         ->assertSee('data-bs-target="#rejectModal"', false)
         ->assertDontSee('TN-20261202-0015');
 });
 
-test('langkah 2 menampilkan tombol kirim bukti termasuk laporan yang dulu diproses', function () {
+test('tahap 2 siap diproses menampilkan tombol mulai proses dan tahap 3 sedang diproses menampilkan kirim bukti', function () {
     $this->actingAs($this->petugas)->get('/petugas/laporan?status=diverifikasi')
         ->assertOk()
+        ->assertSee('TN-20261203-0011')
+        ->assertSee('Mulai proses');
+
+    $this->actingAs($this->petugas)->get('/petugas/laporan?status=diproses')
+        ->assertOk()
         ->assertSee('TN-20261202-0015')
-        ->assertSee('Kirim bukti')
+        ->assertSee('Kirim bukti &amp; selesai', false)
         ->assertSee('data-bs-target="#completeModal"', false);
 });
 
@@ -141,21 +159,33 @@ test('laporan selesai menampilkan tombol lihat bukti', function () {
         ->assertSee('Lihat bukti');
 });
 
-test('aksi cepat dari daftar kembali ke daftar laporan', function () {
+test('aksi cepat dari daftar langsung menggeser ke tahap berikutnya, sedangkan tolak tetap di tahap saat ini', function () {
     $this->actingAs($this->petugas)
         ->from('/petugas/laporan?status=menunggu')
         ->post('/petugas/laporan/TN-20261205-0021/status', ['action' => 'verify', 'from' => 'list'])
-        ->assertRedirect('/petugas/laporan?status=menunggu')
-        ->assertSessionHas('status', 'TN-20261205-0021: Laporan diverifikasi. Pelapor mendapat +10 poin.');
+        ->assertRedirect('/petugas/laporan?status=diverifikasi')
+        ->assertSessionHas('status');
 
-    $this->from('/petugas/laporan')
-        ->post('/petugas/laporan/TN-20261202-0015/status', [
+    $this->from('/petugas/laporan?status=diverifikasi')
+        ->post('/petugas/laporan/TN-20261205-0021/status', ['action' => 'process', 'from' => 'list'])
+        ->assertRedirect('/petugas/laporan?status=diproses')
+        ->assertSessionHas('status');
+
+    $this->from('/petugas/laporan?status=diproses')
+        ->post('/petugas/laporan/TN-20261205-0021/status', [
             'action' => 'complete', 'from' => 'list', 'completion_type' => 'ditangani_petugas',
             'proof' => UploadedFile::fake()->image('bukti.jpg'),
         ])
-        ->assertRedirect('/petugas/laporan');
+        ->assertRedirect('/petugas/laporan?status=tuntas');
 
-    $this->get('/petugas/laporan?status=tuntas')->assertSee('TN-20261202-0015');
+    $this->get('/petugas/laporan?status=tuntas')->assertSee('TN-20261205-0021');
+
+    // Penolakan tidak lanjut ke tahap 2, tetap di halaman daftar tahap 1
+    $this->from('/petugas/laporan?status=menunggu')
+        ->post('/petugas/laporan/TN-20261204-0016/status', [
+            'action' => 'reject', 'from' => 'list', 'reason' => 'foto_tidak_jelas',
+        ])
+        ->assertRedirect('/petugas/laporan?status=menunggu');
 });
 
 test('data contoh bisa dikembalikan seperti semula', function () {
@@ -192,11 +222,11 @@ test('ringkasan menampilkan antrean urut dukungan terbanyak tanpa laporan selesa
 test('valid dari panel ringkasan kembali ke ringkasan', function () {
     $this->actingAs($this->petugas)
         ->from('/petugas/ringkasan')
-        ->post('/petugas/laporan/TN-20261204-0009/status', ['action' => 'verify', 'from' => 'list'])
+        ->post('/petugas/laporan/TN-20261204-0009/status', ['action' => 'verify', 'from' => 'ringkasan'])
         ->assertRedirect('/petugas/ringkasan')
         ->assertSessionHas('status');
 
-    $this->get('/petugas/ringkasan')->assertSee('TN-20261204-0009: Laporan valid');
+    $this->get('/petugas/ringkasan')->assertSee('TN-20261204-0009: Laporan diverifikasi');
 });
 
 test('tolak dari ringkasan langsung membuka pilihan alasan', function () {

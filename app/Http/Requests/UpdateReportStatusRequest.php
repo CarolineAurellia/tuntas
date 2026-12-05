@@ -5,15 +5,24 @@ namespace App\Http\Requests;
 use App\Http\Controllers\PetugasReportController;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 /**
- * Aksi petugas pada satu laporan (PRD bagian 6 nomor 6-7 dan bagian 7).
- * - verify: tanpa isian tambahan
+ * Aksi petugas pada satu laporan:
+ * - verify: validasi laporan (menunggu -> diverifikasi)
  * - reject: wajib alasan; duplikat wajib nomor laporan asli; alasan lain wajib catatan
- * - complete: wajib foto bukti dan keterangan penyelesaian
+ * - process: mulai penanganan di lapangan (diverifikasi -> diproses)
+ * - complete: wajib foto bukti (validasi via getimagesize tanpa perlu fileinfo) dan keterangan penyelesaian (diproses -> tuntas)
  */
 class UpdateReportStatusRequest extends FormRequest
 {
+    /** Jenis gambar yang diterima beserta ekstensi simpannya. */
+    public const ALLOWED_PROOF_TYPES = [
+        'image/jpeg' => 'jpg',
+        'image/png' => 'png',
+        'image/webp' => 'webp',
+    ];
+
     public function authorize(): bool
     {
         return $this->user()?->role === 'petugas';
@@ -27,13 +36,46 @@ class UpdateReportStatusRequest extends FormRequest
         $action = $this->input('action');
 
         return [
-            'action' => ['required', Rule::in(['verify', 'reject', 'complete'])],
+            'action' => ['required', Rule::in(['verify', 'reject', 'process', 'complete'])],
             'reason' => [Rule::requiredIf($action === 'reject'), 'nullable', Rule::in(array_keys(PetugasReportController::REJECT_REASONS))],
             'original_code' => [Rule::requiredIf($action === 'reject' && $this->input('reason') === 'duplikat'), 'nullable', 'string', 'max:20'],
             'note' => [Rule::requiredIf($action === 'reject' && $this->input('reason') === 'lainnya'), 'nullable', 'string', 'max:500'],
             'completion_type' => [Rule::requiredIf($action === 'complete'), 'nullable', Rule::in(array_keys(PetugasReportController::COMPLETION_TYPES))],
-            'proof' => [Rule::requiredIf($action === 'complete'), 'nullable', 'image', 'mimes:jpeg,png,webp', 'max:5120'],
+            'proof' => [Rule::requiredIf($action === 'complete'), 'nullable', 'file', 'extensions:jpg,jpeg,png,webp', 'max:5120'],
         ];
+    }
+
+    /**
+     * Pastikan file bukti benar-benar berisi gambar valid (tanpa bergantung pada ekstensi PHP fileinfo).
+     *
+     * @return array<int, \Closure(Validator): void>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                if ($this->input('action') !== 'complete' || $validator->errors()->has('proof') || ! $this->hasFile('proof')) {
+                    return;
+                }
+
+                if (! isset(self::ALLOWED_PROOF_TYPES[$this->proofMime() ?? ''])) {
+                    $validator->errors()->add('proof', 'File bukti harus berupa foto JPG, PNG, atau WebP.');
+                }
+            },
+        ];
+    }
+
+    /** Jenis gambar sebenarnya dari isi file, null jika bukan gambar. */
+    public function proofMime(): ?string
+    {
+        $file = $this->file('proof');
+        if (! $file) {
+            return null;
+        }
+
+        $info = @getimagesize($file->getRealPath());
+
+        return $info['mime'] ?? null;
     }
 
     /**
@@ -46,9 +88,9 @@ class UpdateReportStatusRequest extends FormRequest
             'original_code.required' => 'Tulis nomor laporan aslinya, contoh TN-20261203-0011.',
             'note.required' => 'Tulis catatan untuk alasan lain.',
             'completion_type.required' => 'Pilih keterangan penyelesaian.',
-            'proof.required' => 'Foto bukti wajib dilampirkan.',
-            'proof.image' => 'File bukti harus berupa foto.',
-            'proof.mimes' => 'Foto bukti harus JPG, PNG, atau WebP.',
+            'proof.required' => 'Foto bukti wajib dilampirkan sebelum menyelesaikan laporan.',
+            'proof.file' => 'Foto bukti gagal diunggah. Coba lagi.',
+            'proof.extensions' => 'Foto bukti harus JPG, PNG, atau WebP.',
             'proof.max' => 'Foto bukti maksimal 5 MB.',
         ];
     }

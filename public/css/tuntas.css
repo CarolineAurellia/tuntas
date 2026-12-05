@@ -134,6 +134,7 @@ h3, .h3 { font-size: 1rem; line-height: 1.375; }
   display: inline-flex; align-items: center; gap: .25rem;
   padding: .1875rem .625rem; border-radius: 50rem;
   font-size: .75rem; font-weight: 600; line-height: 1rem;
+  white-space: nowrap; flex-shrink: 0;
 }
 .status-menunggu    { background: #ECEFEC; color: #3D4D47; }
 .status-diverifikasi{ background: #E3EDFB; color: #1E4F9A; }
@@ -1027,15 +1028,15 @@ p, .small { text-wrap: pretty; }
 .officer-main:hover .officer-title { text-decoration: underline; }
 .officer-title { font-family: "Gabarito", system-ui, sans-serif; font-weight: 700; color: var(--tn-primary); line-height: 1.25; }
 .officer-place { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.officer-meta { grid-area: meta; display: flex; align-items: center; gap: .75rem; }
-.officer-supports { display: inline-flex; align-items: center; gap: .25rem; font-size: .8125rem; font-weight: 600; color: var(--tn-ink-secondary); }
+.officer-meta { grid-area: meta; display: flex; flex-wrap: wrap; align-items: center; gap: .375rem .75rem; }
+.officer-supports { display: inline-flex; align-items: center; gap: .25rem; font-size: .8125rem; font-weight: 600; color: var(--tn-ink-secondary); white-space: nowrap; }
 .officer-supports.is-high { color: var(--tn-primary); }
 .officer-thumb { width: 3.5rem; height: 3.5rem; flex-shrink: 0; border-radius: .75rem; background: var(--tn-mint) center / cover; display: inline-flex; align-items: center; justify-content: center; color: var(--tn-primary); font-size: 1.25rem; }
-.quick-actions { grid-area: actions; display: flex; align-items: center; justify-content: flex-end; gap: .375rem; }
-.quick-actions .btn-sm { min-height: 38px; white-space: nowrap; }
+.quick-actions { grid-area: actions; display: flex; align-items: center; justify-content: flex-end; gap: .5rem; flex-wrap: nowrap; }
+.quick-actions .btn-sm { min-height: 40px; white-space: nowrap; }
 @container (min-width: 720px) {
-  .officer-row { grid-template-columns: minmax(0, 1fr) 11.5rem 12rem; grid-template-areas: "main meta actions"; }
-  .officer-meta { justify-content: flex-start; }
+  .officer-row { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "main meta actions"; gap: .75rem 1.5rem; }
+  .officer-meta { flex-direction: column; align-items: flex-start; gap: .25rem; min-width: 9rem; }
 }
 @container (min-width: 480px) {
   .officer-list-flush .officer-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "main meta"; }
@@ -1171,3 +1172,158 @@ p, .small { text-wrap: pretty; }
 @media (min-width: 992px) {
   .profile-grid { gap: 1.5rem; grid-template-columns: 5fr 7fr; grid-template-rows: auto 1fr; grid-template-areas: "id data" "security data"; }
 }
+
+
+/* ===== Peningkatan Interaktif & Alur 4 Tahap Petugas ===== */
+.btn-step-process {
+  --bs-btn-color: #FFFFFF;
+  --bs-btn-bg: #9A4508;
+  --bs-btn-border-color: #9A4508;
+  --bs-btn-hover-color: #FFFFFF;
+  --bs-btn-hover-bg: #9A4508;
+  --bs-btn-hover-border-color: #9A4508;
+  --bs-btn-active-color: #FFFFFF;
+  --bs-btn-active-bg: #9A4508;
+  --bs-btn-active-border-color: #9A4508;
+}
+.btn-step-process:hover { filter: brightness(.92); }
+
+/* Tombol selesai saat syarat foto bukti & keterangan belum lengkap */
+.btn-proof-locked {
+  --bs-btn-color: #3D4D47;
+  --bs-btn-bg: #ECEFEC;
+  --bs-btn-border-color: #849590;
+  --bs-btn-hover-color: #10231E;
+  --bs-btn-hover-bg: #DDE3DF;
+  --bs-btn-hover-border-color: #849590;
+  --bs-btn-active-color: #10231E;
+  --bs-btn-active-bg: #DDE3DF;
+}
+
+/* Kotak checklist syarat wajib bukti selesai */
+.proof-checklist {
+  padding: .75rem 1rem;
+  border-radius: .875rem;
+  background: var(--tn-page);
+  border: 1px solid var(--tn-line);
+}
+.proof-check-item {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  color: var(--tn-ink-secondary);
+  font-weight: 500;
+  transition: color .15s ease;
+}
+.proof-check-item i { font-size: 1.125rem; color: var(--tn-ink-muted); }
+.proof-check-item.is-done { color: var(--tn-primary); font-weight: 600; }
+.proof-check-item.is-done i { color: var(--tn-primary); }
+
+/* Tab 4 langkah dengan warna status interaktif */
+.flow-tabs-4 { display: flex; align-items: stretch; gap: .375rem; }
+.flow-tab-step {
+  display: block;
+  font-size: .6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--tn-ink-muted);
+  line-height: 1.1;
+}
+.flow-tab { transition: background-color .15s ease, border-color .15s ease, transform .15s ease, box-shadow .15s ease; }
+.flow-tab:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(16, 35, 30, .06); }
+.flow-tab.is-active .flow-tab-step { color: rgba(255, 255, 255, .8); }
+
+.flow-tab-menunggu .flow-tab-num { background: #ECEFEC; color: #3D4D47; }
+.flow-tab-menunggu:hover:not(.is-active) { border-color: #3D4D47; background: #ECEFEC; }
+.flow-tab-menunggu.is-active { background: var(--tn-primary); border-color: var(--tn-primary); color: #FFFFFF; }
+.flow-tab-menunggu.is-active .flow-tab-num { background: var(--tn-accent); color: var(--tn-primary); }
+
+.flow-tab-diverifikasi .flow-tab-num { background: #E3EDFB; color: #1E4F9A; }
+.flow-tab-diverifikasi:hover:not(.is-active) { border-color: #1E4F9A; background: #E3EDFB; }
+.flow-tab-diverifikasi.is-active { background: #1E4F9A; border-color: #1E4F9A; color: #FFFFFF; }
+.flow-tab-diverifikasi.is-active .flow-tab-num { background: #FFFFFF; color: #1E4F9A; }
+.flow-tab-diverifikasi.is-active .flow-tab-hint { color: #E3EDFB; }
+
+.flow-tab-diproses .flow-tab-num { background: #FDEBDC; color: #9A4508; }
+.flow-tab-diproses:hover:not(.is-active) { border-color: #9A4508; background: #FDEBDC; }
+.flow-tab-diproses.is-active { background: #9A4508; border-color: #9A4508; color: #FFFFFF; }
+.flow-tab-diproses.is-active .flow-tab-num { background: #FFFFFF; color: #9A4508; }
+.flow-tab-diproses.is-active .flow-tab-hint { color: #FDEBDC; }
+
+.flow-tab-tuntas .flow-tab-num { background: #E9F7C4; color: #064E44; }
+.flow-tab-tuntas:hover:not(.is-active) { border-color: #064E44; background: #E9F7C4; }
+.flow-tab-tuntas.is-active { background: var(--tn-primary); border-color: var(--tn-primary); color: #FFFFFF; }
+.flow-tab-tuntas.is-active .flow-tab-num { background: var(--tn-accent); color: var(--tn-primary); }
+.flow-tab-tuntas.is-active .flow-tab-hint { color: #E9F7C4; }
+
+.flow-extra-ditolak:hover:not(.is-active) { border-color: #A32018; background: #FDE7E5; color: #A32018; }
+.flow-extra-ditolak.is-active { border-color: #A32018; background: #A32018; color: #FFFFFF; }
+.flow-extra-ditolak.is-active .count { background: rgba(255, 255, 255, .2); color: #FFFFFF; }
+
+.flow-extra-semua:hover:not(.is-active) { border-color: var(--tn-ink); background: #FFFFFF; color: var(--tn-ink); }
+.flow-extra-semua.is-active { border-color: var(--tn-ink); background: var(--tn-ink); color: #FFFFFF; }
+.flow-extra-semua.is-active .count { background: rgba(255, 255, 255, .2); color: #FFFFFF; }
+
+@media (max-width: 991.98px) {
+  .flow-tabs-4 { overflow-x: auto; padding-bottom: .25rem; scrollbar-width: none; }
+  .flow-tabs-4::-webkit-scrollbar { display: none; }
+  .flow-tabs-4 .flow-tab { min-width: 9.75rem; flex: 0 0 auto; flex-direction: row; align-items: center; padding: .625rem .75rem; }
+  .flow-tabs-4 .flow-tab-count { position: static; }
+}
+
+/* Filter bar 2 tingkat agar placeholder dan opsi kelurahan tidak terpotong */
+.filter-bar-clean { display: flex; flex-direction: column; gap: .5rem; }
+.filter-search-row { display: flex; gap: .5rem; align-items: stretch; }
+.filter-selects-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+@media (min-width: 768px) {
+  .filter-selects-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.form-select.is-filtered {
+  border-color: var(--tn-primary);
+  background-color: var(--tn-mint);
+  font-weight: 600;
+  color: var(--tn-primary);
+}
+
+/* Banner panduan kontekstual di atas daftar laporan */
+.step-guide-banner {
+  padding: .875rem 1.25rem;
+  border-bottom: 1px solid var(--tn-line);
+  background: var(--tn-page);
+  color: var(--tn-ink-secondary);
+}
+.step-guide-menunggu { background: var(--tn-mint); color: var(--tn-primary); }
+.step-guide-diverifikasi { background: #E3EDFB; color: #1E4F9A; }
+.step-guide-diproses { background: #FDEBDC; color: #9A4508; }
+.step-guide-tuntas { background: #E9F7C4; color: #064E44; }
+.step-guide-ditolak { background: #FDE7E5; color: #A32018; }
+
+/* Hover interaktif pada tiap baris daftar laporan */
+.officer-row { transition: background-color .15s ease; }
+.officer-row:hover { background-color: #F5F7F2; }
+.officer-open-hint {
+  display: inline-flex; align-items: center; gap: .25rem;
+  margin-left: .375rem; font-family: "Hanken Grotesk", system-ui, sans-serif;
+  font-size: .75rem; font-weight: 600; color: var(--tn-ink-muted);
+  opacity: 0; transition: opacity .15s ease, transform .15s ease;
+}
+.officer-row:hover .officer-open-hint { opacity: 1; transform: translateX(2px); color: var(--tn-primary); }
+
+/* Warna tepi panel aksi detail sesuai status */
+.action-panel-diverifikasi { border-color: #1E4F9A; }
+.action-panel-diproses { border-color: #9A4508; }
+.action-panel-tuntas { border-color: #064E44; }
+.action-panel-ditolak { border-color: #A32018; }
+
+/* Warna kartu KPI di Ringkasan petugas */
+.kpi-tile.is-verify:hover { border-color: #1E4F9A; }
+.kpi-tile.is-verify .kpi-icon { background: #E3EDFB; color: #1E4F9A; }
+.kpi-tile.is-verify .kpi-value { color: #1E4F9A; }
+
+.kpi-tile.is-process:hover { border-color: #9A4508; }
+.kpi-tile.is-process .kpi-icon { background: #FDEBDC; color: #9A4508; }
+.kpi-tile.is-process .kpi-value { color: #9A4508; }
+
+.kpi-tile.is-done:hover { border-color: #064E44; }
+.kpi-tile.is-done .kpi-icon { background: #E9F7C4; color: #064E44; }

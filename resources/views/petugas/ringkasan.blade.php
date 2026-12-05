@@ -13,20 +13,21 @@
     $countOf = fn (string $status): int => count(array_keys($statuses, $status, true));
 
     // Antrean: yang masih perlu dikerjakan, dukungan warga terbanyak di atas
-    $queue = array_values(array_filter($reports, fn (array $r): bool => in_array($r['status'], ['menunggu', 'diverifikasi'], true)));
+    $queue = array_values(array_filter($reports, fn (array $r): bool => in_array($r['status'], ['menunggu', 'diverifikasi', 'diproses'], true)));
     usort($queue, fn (array $a, array $b): int => [$b['supports'], $b['reported_at']] <=> [$a['supports'], $a['reported_at']]);
-    $selected = $queue[0]['code'] ?? null;
+    $queueCodes = array_column($queue, 'code');
+    $selected = in_array(session('selected_code'), $queueCodes, true) ? session('selected_code') : ($queue[0]['code'] ?? null);
 
     $kpis = [
-        ['status' => 'menunggu', 'label' => 'Perlu dicek', 'hint' => 'Langkah 1 · Valid atau tolak', 'icon' => 'ph-bell-ringing', 'dark' => true],
-        ['status' => 'diverifikasi', 'label' => 'Perlu kirim bukti', 'hint' => 'Langkah 2 · Tangani di lapangan', 'icon' => 'ph-broom', 'dark' => false],
-        ['status' => 'tuntas', 'label' => 'Sudah selesai', 'hint' => 'Langkah 3 · Ada foto bukti', 'icon' => 'ph-check-fat', 'dark' => false],
+        ['status' => 'menunggu', 'label' => 'Perlu dicek', 'hint' => 'Langkah 1 · Valid atau tolak', 'icon' => 'ph-bell-ringing', 'dark' => true, 'count' => $countOf('menunggu')],
+        ['status' => 'diproses', 'label' => 'Perlu kirim bukti', 'hint' => 'Langkah 2 · Tangani & foto bukti', 'icon' => 'ph-broom', 'dark' => false, 'count' => $countOf('diverifikasi') + $countOf('diproses')],
+        ['status' => 'tuntas', 'label' => 'Sudah selesai', 'hint' => 'Langkah 3 · Ada foto bukti', 'icon' => 'ph-check-fat', 'dark' => false, 'count' => $countOf('tuntas')],
     ];
 
     $filters = [
         'semua' => ['label' => 'Semua', 'count' => count($queue)],
         'menunggu' => ['label' => 'Perlu dicek', 'count' => $countOf('menunggu')],
-        'diverifikasi' => ['label' => 'Perlu bukti', 'count' => $countOf('diverifikasi')],
+        'penanganan' => ['label' => 'Perlu bukti', 'count' => $countOf('diverifikasi') + $countOf('diproses')],
     ];
 
     // Titik laporan aktif untuk peta sebaran
@@ -79,7 +80,7 @@
                         <a href="{{ route('petugas.laporan', ['status' => $kpi['status']]) }}" class="kpi-tile {{ $kpi['dark'] ? 'is-dark' : '' }}">
                             <span class="d-flex flex-column min-w-0">
                                 <span class="kpi-label">{{ $kpi['label'] }}</span>
-                                <span class="kpi-value">{{ $countOf($kpi['status']) }}</span>
+                                <span class="kpi-value">{{ $kpi['count'] }}</span>
                                 <span class="kpi-hint">{{ $kpi['hint'] }}</span>
                             </span>
                             <span class="kpi-icon"><i class="ph-bold {{ $kpi['icon'] }}"></i></span>
@@ -174,19 +175,29 @@
                             @endif
 
                             <div>
-                                <div class="step-eyebrow">{{ $isWaiting ? 'Langkah 1 dari 3 · Cek laporan' : 'Langkah 2 dari 3 · Tangani & kirim bukti' }}</div>
                                 @if ($isWaiting)
+                                    <div class="step-eyebrow">Tahap 1 · Cek laporan</div>
                                     <div class="d-flex gap-2">
                                         <form method="POST" action="{{ route('petugas.laporan.update', $report['code']) }}" class="flex-grow-1">
                                             @csrf
                                             <input type="hidden" name="action" value="verify">
-                                            <input type="hidden" name="from" value="list">
+                                            <input type="hidden" name="from" value="ringkasan">
                                             <button type="submit" class="btn btn-primary w-100"><i class="ph-bold ph-check-circle"></i>Valid</button>
                                         </form>
                                         <a href="{{ route('petugas.laporan.show', ['code' => $report['code'], 'aksi' => 'tolak']) }}#actionTitle" class="btn btn-outline-danger flex-grow-1"><i class="ph-bold ph-x-circle"></i>Tolak…</a>
                                     </div>
                                     <p class="text-caption text-secondary mb-0 mt-2">Valid memberi pelapor +10 poin. Tolak membuka pilihan alasan.</p>
+                                @elseif ($report['status'] === 'diverifikasi')
+                                    <div class="step-eyebrow">Tahap 2 · Siap diproses</div>
+                                    <form method="POST" action="{{ route('petugas.laporan.update', $report['code']) }}">
+                                        @csrf
+                                        <input type="hidden" name="action" value="process">
+                                        <input type="hidden" name="from" value="ringkasan">
+                                        <button type="submit" class="btn btn-step-process w-100"><i class="ph-bold ph-truck"></i>Mulai proses</button>
+                                    </form>
+                                    <p class="text-caption text-secondary mb-0 mt-2">Ubah ke Diproses saat petugas menuju lokasi, lalu kirim foto bukti untuk selesai.</p>
                                 @else
+                                    <div class="step-eyebrow">Tahap 3 · Wajib kirim bukti</div>
                                     <a href="{{ route('petugas.laporan.show', $report['code']) }}#actionTitle" class="btn btn-primary w-100"><i class="ph-bold ph-camera"></i>Kirim bukti selesai</a>
                                     <p class="text-caption text-secondary mb-0 mt-2">
                                         {{ $report['handler'] ? 'Ditangani '.$report['handler'].'. ' : '' }}Setelah dibersihkan, unggah foto bukti. Pelapor mendapat +5 poin.
@@ -281,7 +292,10 @@
                     });
                     let first = null;
                     document.querySelectorAll('#queueList > li[data-status]').forEach(function (item) {
-                        const show = filter === 'semua' || item.dataset.status === filter;
+                        const status = item.dataset.status;
+                        const show = filter === 'semua'
+                            || (filter === 'penanganan' && (status === 'diverifikasi' || status === 'diproses'))
+                            || status === filter;
                         item.hidden = !show;
                         if (show && !first) {
                             first = item.querySelector('[data-select]').dataset.select;
