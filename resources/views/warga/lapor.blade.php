@@ -708,6 +708,10 @@
                 aiFailed.classList.add('d-none');
                 useAiDescription.classList.add('d-none');
                 aiLoading.classList.remove('d-none');
+                // Hasil AI dari foto sebelumnya tidak boleh ikut terkirim
+                document.getElementById('aiCategoryInput').value = '';
+                document.getElementById('aiConfidenceInput').value = '';
+                aiDescription = '';
 
                 const data = new FormData();
                 data.append('photo', file);
@@ -723,13 +727,17 @@
                         if (!result.ok) {
                             throw new Error(result.reason || 'gagal');
                         }
+                        // Foto bukan sampah: jangan pilihkan kategori atau tawarkan deskripsi, minta foto ulang
+                        if (!result.is_trash) {
+                            aiFailed.querySelector('span').textContent = 'Foto tampaknya bukan sampah. Silakan foto ulang atau pilih jenis secara manual.';
+                            aiFailed.classList.remove('d-none');
+                            categoryList.classList.remove('d-none');
+                            return;
+                        }
                         aiResult.classList.remove('d-none');
                         document.getElementById('aiBar').style.width = result.confidence + '%';
                         document.getElementById('aiConfidence').textContent = result.confidence + '% yakin';
                         const meta = [];
-                        if (!result.is_trash) {
-                            meta.push('Foto tampaknya bukan sampah. Silakan foto ulang atau pilih jenis secara manual.');
-                        }
                         if (result.severity) {
                             meta.push('Keparahan: ' + result.severity);
                         }
@@ -744,6 +752,7 @@
                     })
                     .catch(function () {
                         // PRD: AI gagal -> "Kategori belum terdeteksi, pilih manual", form tetap bisa dikirim
+                        aiFailed.querySelector('span').textContent = 'Jenis sampah belum dikenali. Silakan pilih secara manual.';
                         aiLoading.classList.add('d-none');
                         aiFailed.classList.remove('d-none');
                         categoryList.classList.remove('d-none');
