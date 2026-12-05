@@ -39,5 +39,17 @@ jobs:
           cp .env.example .env
           php artisan key:generate
 
+      # Hasil test juga ditulis ke ringkasan run supaya bisa dibaca tanpa login GitHub
       - name: Jalankan test
-        run: php artisan test --compact
+        shell: bash
+        run: |
+          set +e
+          php artisan test --compact --colors=never 2>&1 | tee test-output.txt
+          status=${PIPESTATUS[0]}
+          {
+            echo '### Hasil test'
+            echo '```'
+            tail -c 60000 test-output.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit $status
