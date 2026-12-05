@@ -16,6 +16,8 @@
         '.dash-card', '.feature-card', '.step-item', '.attention-card', '.task-card', '.success-card',
         '.reward-card', '.stat-tile', '.my-report', '.support-card', '.empty-state', '.settings-list',
         '.points-panel', '.card', '.page-head', '.support-steps', '.podium', '.auth-card',
+        '.review-card', '.volunteer-row', '.volunteer-status', '.leader-panel', '.claim-card', '.action-panel',
+        '.greet-hero', '.rank-hero', '.report-row', '.hbar-row',
     ].join(',');
 
     // Elemen yang posisinya diatur khusus jangan digeser
@@ -171,9 +173,6 @@
         function update() {
             ticking = false;
             var y = window.scrollY;
-            if (hero && y < hero.offsetHeight + hero.offsetTop) {
-                hero.style.setProperty('--hero-shift', Math.round(y * 0.3) + 'px');
-            }
             if (progress) {
                 var max = document.documentElement.scrollHeight - window.innerHeight;
                 progress.style.setProperty('--scroll', max > 0 ? (y / max).toFixed(4) : 0);

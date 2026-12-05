@@ -38,6 +38,12 @@
     @endforeach
 
     {{-- Khusus relawan --}}
+    @unless ($isVolunteer)
+        <a href="{{ route('warga.relawan') }}" class="nav-item-link {{ request()->is('relawan*') ? 'active' : '' }}">
+            <i class="{{ request()->is('relawan*') ? 'ph-fill' : 'ph' }} ph-user-plus"></i>
+            <span>Jadi relawan</span>
+        </a>
+    @endunless
     @if ($isVolunteer)
         <a href="{{ route('relawan.nilai') }}" class="nav-item-link {{ request()->is('nilai*') ? 'active' : '' }}">
             <i class="{{ request()->is('nilai*') ? 'ph-fill' : 'ph' }} ph-funnel"></i>

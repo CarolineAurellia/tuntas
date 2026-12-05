@@ -155,7 +155,7 @@
                 <div class="empty-state">
                     <span class="icon-circle mb-3"><i class="ph ph-gift"></i></span>
                     <h2 class="dash-title mb-1">Belum ada hadiah yang ditukar</h2>
-                    <p class="text-secondary mb-3">Tukarkan poin Anda, lalu pantau statusnya di sini.</p>
+                    <p class="text-secondary mb-3">Kumpulkan poin dari laporan yang tuntas, lalu pilih hadiah yang Anda suka. Statusnya bisa dipantau di sini.</p>
                     <a href="{{ route('warga.poin') }}" class="btn btn-outline-primary px-4">Lihat hadiah</a>
                 </div>
             @else
@@ -288,7 +288,7 @@
                         <div class="empty-state">
                             <span class="icon-circle mb-2"><i class="ph ph-trophy"></i></span>
                             <div class="fw-semibold">Belum ada pelapor di kecamatan ini</div>
-                            <div class="small text-secondary">Jadilah yang pertama!</div>
+                            <div class="small text-secondary">Jadilah yang pertama.</div>
                         </div>
                     @endif
                 </div>
@@ -305,7 +305,7 @@
                                 <span class="small text-accent fw-semibold text-nowrap">{{ $ranked[$myIndex]['done'] }} tuntas</span>
                             </div>
                             @if ($myIndex === 0)
-                                <p class="small text-mint mb-0">Anda berada di peringkat pertama. Pertahankan!</p>
+                                <p class="small text-mint mb-0">Anda berada di peringkat pertama. Pertahankan posisi Anda.</p>
                             @endif
                         @else
                             <p class="small text-mint mb-0">Belum ada laporan Anda yang tuntas di {{ $district }}.</p>
@@ -386,7 +386,7 @@
                     {{-- Langkah 3: berhasil --}}
                     <div class="text-center d-none" data-redeem-step="3">
                         <span class="redeem-success-icon mx-auto mb-3"><i class="ph-fill ph-check-circle"></i></span>
-                        <h2 class="dash-title mb-1">Hadiah berhasil ditukar!</h2>
+                        <h2 class="dash-title mb-1">Hadiah berhasil ditukar</h2>
                         <p class="small text-secondary mb-3">Simpan kode ini. Kode juga ada di tab Hadiah saya.</p>
                         <div class="claim-code mb-3 text-start">
                             <div>

@@ -4,7 +4,7 @@
     // Langkah, titik peta, dan sorotan peta masih konten tetap untuk halaman depan.
     $steps = [
         ['icon' => 'ph-camera', 'title' => 'Foto', 'text' => 'Foto sampah yang Anda temukan di tempat umum.', 'example' => '<i class="ph-bold ph-map-pin"></i> Lokasi GPS terisi otomatis'],
-        ['icon' => 'ph-sparkle', 'title' => 'AI mengenali', 'text' => 'Jenis sampah dan lokasinya terisi otomatis.', 'example' => '<i class="ph-bold ph-sparkle"></i> Tumpukan sampah liar · 92%'],
+        ['icon' => 'ph-scan', 'title' => 'AI mengenali', 'text' => 'Jenis sampah dan lokasinya terisi otomatis.', 'example' => '<i class="ph-bold ph-tag"></i> Tumpukan sampah liar · 92%'],
         ['icon' => 'ph-truck', 'title' => 'Petugas datang', 'text' => 'Sampah dibersihkan dan dilengkapi foto bukti.', 'example' => '<i class="ph-bold ph-truck"></i> Diproses petugas'],
         ['icon' => 'ph-coins', 'title' => 'Dapat poin', 'text' => 'Setiap laporan yang tuntas menambah poin Anda.', 'example' => '<i class="ph-bold ph-coins"></i> +15 poin masuk'],
     ];
@@ -25,8 +25,19 @@
     <section class="hero-photo" @if ($heroImage) style="--hero-image: url('{{ $heroImage }}');" @endif>
         <div class="container hero-photo-inner">
             <div class="col-lg-7 px-0">
-                <span class="pill-on-dark mb-4"><i class="ph-bold ph-map-pin"></i>Ruang publik Kota Semarang</span>
-                <h1 class="display-num mb-3" style="font-size: clamp(2.25rem, 5.5vw, 3.75rem); line-height: 1.08;">Laporkan sampah, pantau hingga tuntas</h1>
+                {{-- Judul bergerak: kata muncul bergantian, lokasi diketik ulang, kata "tuntas" digaris bawah --}}
+                <h1 class="display-num hero-headline mb-3" aria-label="Laporkan sampah di sekitar Anda, pantau hingga tuntas">
+                    <span aria-hidden="true">
+                        <span class="hw" style="--i: 0;">Laporkan</span>
+                        <span class="hw" style="--i: 1;">sampah</span>
+                        <br>
+                        <span class="hw hero-rotator" style="--i: 2;"><span class="hero-rotator-text" data-hero-rotator='["di jalan","di taman","di sungai","di pasar","di halte"]'>di jalan</span><span class="hero-caret"></span>,</span>
+                        <br>
+                        <span class="hw" style="--i: 3;">pantau</span>
+                        <span class="hw" style="--i: 4;">hingga</span>
+                        <span class="hw hero-mark" style="--i: 5;">tuntas</span>
+                    </span>
+                </h1>
                 <p class="text-mint mb-4" style="font-size: 1.125rem; max-width: 34rem;">
                     Menemukan tumpukan sampah di jalan atau taman? Foto, kirim, lalu pantau hingga dibersihkan.
                 </p>
@@ -44,8 +55,7 @@
             @foreach ($stats as $stat)
                 <div class="col-6 col-lg-3">
                     <div class="card rounded-4 border-0 shadow-sm h-100">
-                        <div class="card-body p-3 p-lg-4 d-flex align-items-center gap-3">
-                            <span class="icon-circle d-none d-sm-inline-flex"><i class="ph {{ $stat['icon'] }}"></i></span>
+                        <div class="card-body p-3 p-lg-4">
                             <div>
                                 <div class="stat-number" style="font-size: clamp(1.375rem, 3vw, 1.75rem);"><x-count-up :value="$stat['value']" :decimals="$stat['decimals']" :suffix="$stat['suffix']" /></div>
                                 <div class="small text-secondary">{{ $stat['label'] }}</div>
@@ -77,7 +87,7 @@
                             <div class="step-item">
                                 <span class="step-icon {{ $loop->last ? 'is-final' : '' }}"><i class="ph {{ $step['icon'] }}"></i></span>
                                 <div>
-                                    <div class="step-index mb-1">0{{ $loop->iteration }}.</div>
+                                    <div class="step-index mb-1">Langkah {{ $loop->iteration }}</div>
                                     <h3 class="step-title mb-1">{{ $step['title'] }}</h3>
                                     <p class="step-text mb-2">{{ $step['text'] }}</p>
                                     <span class="step-example">{!! $step['example'] !!}</span>
@@ -136,9 +146,91 @@
         </div>
     </section>
 
-    {{-- 5. Statistik singkat, ajak buka halaman statistik lengkap --}}
+    {{-- 5. Fitur --}}
+    <section id="fitur" class="section anchor-section section-page">
+        <div class="container">
+            <div class="section-head">
+                <div class="eyebrow mb-2">Fitur unggulan</div>
+                <h2 class="section-title mb-0">Lapor cepat, pantau hingga tuntas</h2>
+            </div>
+
+            <div class="row g-3">
+                {{-- 1. Scan dan lapor: bingkai kamera + hasil AI --}}
+                <div class="col-md-6 col-xl-3">
+                    <article class="feature-card">
+                        <div class="feature-media scan-photo" aria-hidden="true">
+                            <div class="viewfinder"><span class="scan-line"></span></div>
+                            <span class="feature-chip"><i class="ph-bold ph-tag"></i>Tumpukan sampah liar · 92%</span>
+                        </div>
+                        <h3 class="feature-title">Foto dan lapor</h3>
+                        <p class="feature-text">Arahkan kamera ke sampah, AI akan mengenali jenisnya.</p>
+                        <a href="{{ route('login') }}" class="feature-link">Coba lapor<i class="ph-bold ph-arrow-right"></i></a>
+                    </article>
+                </div>
+
+                {{-- 2. Lacak status: rangkaian badge --}}
+                <div class="col-md-6 col-xl-3">
+                    <article class="feature-card">
+                        <div class="feature-media track-media" aria-hidden="true">
+                            <ol class="track-list">
+                                <li class="is-done"><span class="track-dot status-menunggu"><i class="ph-bold ph-clock"></i></span><span class="track-label">Menunggu dicek</span><span class="track-time">07.12</span></li>
+                                <li class="is-done"><span class="track-dot status-diverifikasi"><i class="ph-bold ph-shield-check"></i></span><span class="track-label">Diverifikasi</span><span class="track-time">09.40</span></li>
+                                <li class="is-done"><span class="track-dot status-diproses"><i class="ph-bold ph-truck"></i></span><span class="track-label">Diproses</span><span class="track-time">10.05</span></li>
+                                <li><span class="track-dot status-tuntas"><i class="ph-bold ph-check-circle"></i></span><span class="track-label">Tuntas, ada foto</span><span class="track-time">11.30</span></li>
+                            </ol>
+                        </div>
+                        <h3 class="feature-title">Pantau status</h3>
+                        <p class="feature-text">Ikuti setiap tahap laporan Anda hingga tuntas, lengkap dengan foto bukti.</p>
+                        <a href="{{ route('login') }}" class="feature-link">Cek status<i class="ph-bold ph-arrow-right"></i></a>
+                    </article>
+                </div>
+
+                {{-- 3. Peta terbuka: peta mini dengan pin --}}
+                <div class="col-md-6 col-xl-3">
+                    <article class="feature-card">
+                        <div class="feature-media p-0" aria-hidden="true">
+                            <div id="featureMap" class="w-100 h-100"></div>
+                            <span class="feature-chip" style="z-index: 1000;">3 laporan di sekitar Anda</span>
+                        </div>
+                        <h3 class="feature-title">Peta terbuka</h3>
+                        <p class="feature-text">Lihat laporan di sekitar rumah dan dukung yang sudah ada.</p>
+                        <a href="/peta" class="feature-link">Buka peta<i class="ph-bold ph-arrow-right"></i></a>
+                    </article>
+                </div>
+
+                {{-- 4. Poin dan peringkat: poin + gelar --}}
+                <div class="col-md-6 col-xl-3">
+                    <article class="feature-card">
+                        <div class="feature-media rank-media" aria-hidden="true">
+                            <div class="d-flex justify-content-between align-items-center w-100 mb-2">
+                                <span class="small fw-semibold text-white">Peringkat bulan ini</span>
+                                <span class="reward-gain">+15 poin</span>
+                            </div>
+                            @foreach ([['sitirahma', 5, 100], ['dewi_relawan', 4, 80], ['arif.tmb', 4, 80]] as $row)
+                                <div class="rank-row">
+                                    <span class="rank-no {{ $loop->first ? 'is-first' : '' }}">{{ $loop->iteration }}</span>
+                                    <div class="flex-grow-1 min-w-0">
+                                        <div class="d-flex justify-content-between small mb-1">
+                                            <span class="fw-bold text-truncate text-white">{{ $row[0] }}</span>
+                                            <span class="text-mint">{{ $row[1] }}</span>
+                                        </div>
+                                        <div class="rank-bar"><span style="width: {{ $row[2] }}%;"></span></div>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                        <h3 class="feature-title">Poin dan gelar</h3>
+                        <p class="feature-text">Setiap laporan yang tuntas memberi poin. Kumpulkan dan naikkan gelar Anda.</p>
+                        <a href="/peringkat" class="feature-link">Lihat peringkat<i class="ph-bold ph-arrow-right"></i></a>
+                    </article>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {{-- 6. Statistik singkat, ajak buka halaman statistik lengkap --}}
     @php $maxMonthly = max(1, collect($monthly)->max('total')); @endphp
-    <section id="statistik" class="section anchor-section section-page">
+    <section id="statistik" class="section anchor-section section-white">
         <div class="container">
             <div class="section-head">
                 <div class="eyebrow mb-2">Statistik</div>
@@ -192,95 +284,13 @@
         </div>
     </section>
 
-    {{-- 5. Fitur --}}
-    <section id="fitur" class="section anchor-section section-white">
-        <div class="container">
-            <div class="section-head">
-                <div class="eyebrow mb-2">Fitur unggulan</div>
-                <h2 class="section-title mb-0">Lapor cepat, pantau hingga tuntas</h2>
-            </div>
-
-            <div class="row g-3">
-                {{-- 1. Scan dan lapor: bingkai kamera + hasil AI --}}
-                <div class="col-md-6 col-xl-3">
-                    <article class="feature-card">
-                        <div class="feature-media scan-photo" aria-hidden="true">
-                            <div class="viewfinder"><span class="scan-line"></span></div>
-                            <span class="feature-chip"><i class="ph-bold ph-sparkle"></i>Tumpukan sampah liar · 92%</span>
-                        </div>
-                        <h3 class="feature-title">Foto dan lapor</h3>
-                        <p class="feature-text">Arahkan kamera ke sampah, AI akan mengenali jenisnya.</p>
-                        <a href="{{ route('login') }}" class="btn btn-primary">Coba lapor<i class="ph-bold ph-arrow-right"></i></a>
-                    </article>
-                </div>
-
-                {{-- 2. Lacak status: rangkaian badge --}}
-                <div class="col-md-6 col-xl-3">
-                    <article class="feature-card">
-                        <div class="feature-media track-media" aria-hidden="true">
-                            <ol class="track-list">
-                                <li class="is-done"><span class="track-dot status-menunggu"><i class="ph-bold ph-clock"></i></span><span class="track-label">Menunggu dicek</span><span class="track-time">07.12</span></li>
-                                <li class="is-done"><span class="track-dot status-diverifikasi"><i class="ph-bold ph-shield-check"></i></span><span class="track-label">Diverifikasi</span><span class="track-time">09.40</span></li>
-                                <li class="is-done"><span class="track-dot status-diproses"><i class="ph-bold ph-truck"></i></span><span class="track-label">Diproses</span><span class="track-time">10.05</span></li>
-                                <li><span class="track-dot status-tuntas"><i class="ph-bold ph-check-circle"></i></span><span class="track-label">Tuntas, ada foto</span><span class="track-time">11.30</span></li>
-                            </ol>
-                        </div>
-                        <h3 class="feature-title">Pantau status</h3>
-                        <p class="feature-text">Ikuti setiap tahap laporan Anda hingga tuntas, lengkap dengan foto bukti.</p>
-                        <a href="{{ route('login') }}" class="btn btn-outline-primary">Cek status<i class="ph-bold ph-arrow-right"></i></a>
-                    </article>
-                </div>
-
-                {{-- 3. Peta terbuka: peta mini dengan pin --}}
-                <div class="col-md-6 col-xl-3">
-                    <article class="feature-card">
-                        <div class="feature-media p-0" aria-hidden="true">
-                            <div id="featureMap" class="w-100 h-100"></div>
-                            <span class="feature-chip" style="z-index: 1000;">3 laporan di sekitar Anda</span>
-                        </div>
-                        <h3 class="feature-title">Peta terbuka</h3>
-                        <p class="feature-text">Lihat laporan di sekitar rumah dan dukung yang sudah ada.</p>
-                        <a href="/peta" class="btn btn-outline-primary">Buka peta<i class="ph-bold ph-arrow-right"></i></a>
-                    </article>
-                </div>
-
-                {{-- 4. Poin dan peringkat: poin + gelar --}}
-                <div class="col-md-6 col-xl-3">
-                    <article class="feature-card">
-                        <div class="feature-media rank-media" aria-hidden="true">
-                            <div class="d-flex justify-content-between align-items-center w-100 mb-2">
-                                <span class="small fw-semibold text-white">Peringkat bulan ini</span>
-                                <span class="reward-gain">+15 poin</span>
-                            </div>
-                            @foreach ([['sitirahma', 5, 100], ['dewi_relawan', 4, 80], ['arif.tmb', 4, 80]] as $row)
-                                <div class="rank-row">
-                                    <span class="rank-no {{ $loop->first ? 'is-first' : '' }}">{{ $loop->iteration }}</span>
-                                    <div class="flex-grow-1 min-w-0">
-                                        <div class="d-flex justify-content-between small mb-1">
-                                            <span class="fw-bold text-truncate text-white">{{ $row[0] }}</span>
-                                            <span class="text-mint">{{ $row[1] }}</span>
-                                        </div>
-                                        <div class="rank-bar"><span style="width: {{ $row[2] }}%;"></span></div>
-                                    </div>
-                                </div>
-                            @endforeach
-                        </div>
-                        <h3 class="feature-title">Poin dan gelar</h3>
-                        <p class="feature-text">Setiap laporan yang tuntas memberi poin. Kumpulkan dan naikkan gelar Anda.</p>
-                        <a href="/peringkat" class="btn btn-outline-primary">Lihat peringkat<i class="ph-bold ph-arrow-right"></i></a>
-                    </article>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    {{-- 6. Ajakan daftar --}}
+    {{-- 7. Ajakan daftar --}}
     <section class="section section-page">
         <div class="container">
             <div class="cta-gradient rounded-5 p-4 p-lg-5 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-4">
                 <div style="max-width: 36rem;">
                     <h2 class="section-title mb-2">Mari jaga Semarang tetap bersih</h2>
-                    <p class="text-mint mb-0">Pendaftaran gratis dan hanya dua menit. Setelah itu, Anda bisa langsung melapor.</p>
+                    <p class="text-mint mb-0">Pendaftaran gratis. Setelah itu, Anda bisa langsung melapor.</p>
                 </div>
                 <a href="/register" class="btn btn-accent px-5 flex-shrink-0">Daftar sekarang</a>
             </div>
@@ -289,6 +299,40 @@
 @endsection
 
 @push('scripts')
+    <script>
+        // Judul hero: lokasi diketik ulang bergantian ("di jalan", "di taman", ...)
+        (function () {
+            const target = document.querySelector('[data-hero-rotator]');
+            if (!target) { return; }
+            const words = JSON.parse(target.getAttribute('data-hero-rotator'));
+            const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            let index = 0;
+
+            function wait(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
+
+            async function loop() {
+                await wait(2600);
+                while (true) {
+                    const current = words[index];
+                    index = (index + 1) % words.length;
+                    const next = words[index];
+                    if (reduced) {
+                        target.textContent = next;
+                    } else {
+                        for (let i = current.length; i >= 3; i--) { target.textContent = current.slice(0, i); await wait(45); }
+                        for (let i = 3; i <= next.length; i++) { target.textContent = next.slice(0, i); await wait(85); }
+                    }
+                    await wait(2200);
+                }
+            }
+
+            if (document.documentElement.classList.contains('tn-splash-active')) {
+                document.addEventListener('tn:splash-done', loop, { once: true });
+            } else {
+                loop();
+            }
+        })();
+    </script>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
         // Peta laporan: pin asli, bisa disaring per status dan diklik.

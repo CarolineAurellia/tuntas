@@ -112,7 +112,7 @@
                 <section class="dash-card">
                     <h2 class="dash-title mb-3">Data laporan</h2>
                     <div class="landmark-box mb-3">
-                        <span class="text-caption fw-semibold text-uppercase" style="letter-spacing: .04em;">Patokan lokasi</span>
+                        <span class="text-caption fw-semibold">Patokan lokasi</span>
                         <div class="fw-semibold">{{ $report['landmark'] }}</div>
                     </div>
                     <dl class="detail-list mb-0">
@@ -163,6 +163,18 @@
                         </ul>
                     </section>
                 @endif
+
+                {{-- Lokasi --}}
+                <section class="dash-card">
+                    <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+                        <h2 class="dash-title">Lokasi</h2>
+                        <a href="{{ $navigateUrl }}" target="_blank" rel="noopener" class="dash-link"><i class="ph-bold ph-navigation-arrow"></i> Navigasi</a>
+                    </div>
+                    <div class="dash-map" style="height: 16rem;">
+                        <div id="reportMap" class="w-100 h-100" role="region" aria-label="Lokasi laporan {{ $report['code'] }}"></div>
+                    </div>
+                    <div class="text-caption text-secondary mt-2">{{ number_format($report['lat'], 5) }}, {{ number_format($report['lng'], 5) }}@if ($original) · pin kedua = laporan asli @endif</div>
+                </section>
             </div>
 
             {{-- ===== Kanan: panel aksi per langkah ===== --}}
@@ -227,7 +239,7 @@
                         </form>
 
                     @elseif ($status === 'diverifikasi')
-                        <div class="step-eyebrow" style="color: #1E4F9A;">Tahap 2 dari 4 · Siap diproses</div>
+                        <div class="step-eyebrow is-verify">Tahap 2 dari 4 · Siap diproses</div>
                         <h2 id="actionTitle" class="dash-title mb-1">Mulai proses penanganan</h2>
                         <p class="small text-secondary mb-3">Laporan sudah valid. Tekan <strong>Mulai proses</strong> saat Anda berangkat ke lokasi.</p>
                         <a href="{{ $navigateUrl }}" target="_blank" rel="noopener" class="btn btn-outline-primary w-100 mb-2"><i class="ph-bold ph-navigation-arrow"></i>Buka navigasi ke lokasi</a>
@@ -240,7 +252,7 @@
                         </form>
 
                     @elseif ($status === 'diproses')
-                        <div class="step-eyebrow" style="color: #9A4508;">Tahap 3 dari 4 · Wajib bukti untuk selesai</div>
+                        <div class="step-eyebrow is-process">Tahap 3 dari 4 · Wajib bukti untuk selesai</div>
                         <h2 id="actionTitle" class="dash-title mb-1">Selesaikan penanganan</h2>
                         <p class="small text-secondary mb-3">Jika penanganan selesai, lengkapi bukti di bawah agar laporan ditandai <strong>Tuntas</strong>.</p>
 
@@ -248,7 +260,7 @@
 
                         {{-- Ringkasan Syarat Wajib Sebelum Selesai (Interaktif) --}}
                         <div class="proof-checklist mb-3" id="detailChecklist">
-                            <div class="text-caption fw-bold text-uppercase mb-1" style="letter-spacing: .04em;">Syarat wajib sebelum selesai:</div>
+                            <div class="text-caption fw-semibold mb-1">Syarat wajib sebelum selesai</div>
                             <div class="d-flex flex-column gap-1 small">
                                 <div class="proof-check-item" id="detailCheckPhoto">
                                     <i class="ph-bold ph-circle"></i>
@@ -286,7 +298,7 @@
                                     @foreach ($completionTypes as $value => $label)
                                         <input type="radio" class="btn-check" name="completion_type" id="completion_{{ $value }}" value="{{ $value }}" @checked(old('completion_type') === $value) required>
                                         <label class="category-option py-2" for="completion_{{ $value }}">
-                                            <span class="category-icon"><i class="ph {{ $value === 'ditangani_petugas' ? 'ph-broom' : 'ph-sparkle' }}"></i></span>
+                                            <span class="category-icon"><i class="ph {{ $value === 'ditangani_petugas' ? 'ph-broom' : 'ph-check-square' }}"></i></span>
                                             <span class="flex-grow-1">
                                                 <span class="d-block fw-semibold">{{ $label }}</span>
                                                 <span class="d-block text-caption text-secondary">{{ $value === 'ditangani_petugas' ? 'Petugas yang membersihkan' : 'Lokasi sudah bersih saat petugas datang' }}</span>
@@ -337,18 +349,6 @@
                         </div>
                         <p class="text-caption text-secondary mb-0">Pelapor dapat melihat alasan ini. Laporan yang ditolak tidak tampil di peta publik.</p>
                     @endif
-                </section>
-
-                {{-- Lokasi --}}
-                <section class="dash-card">
-                    <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
-                        <h2 class="dash-title">Lokasi</h2>
-                        <a href="{{ $navigateUrl }}" target="_blank" rel="noopener" class="dash-link"><i class="ph-bold ph-navigation-arrow"></i> Navigasi</a>
-                    </div>
-                    <div class="dash-map" style="height: 13rem;">
-                        <div id="reportMap" class="w-100 h-100" role="region" aria-label="Lokasi laporan {{ $report['code'] }}"></div>
-                    </div>
-                    <div class="text-caption text-secondary mt-2">{{ number_format($report['lat'], 5) }}, {{ number_format($report['lng'], 5) }}@if ($original) · pin kedua = laporan asli @endif</div>
                 </section>
 
                 {{-- Riwayat (audit trail) --}}

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Database\Factories\UserFactory;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
@@ -11,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Crypt;
 
 #[Fillable([
     'name',
@@ -166,6 +168,70 @@ class User extends Authenticatable
     public function isVolunteer(): bool
     {
         return $this->role === 'relawan' || $this->is_volunteer;
+    }
+
+    /**
+     * @return HasMany<VolunteerApplication, $this>
+     */
+    public function volunteerApplications(): HasMany
+    {
+        return $this->hasMany(VolunteerApplication::class);
+    }
+
+    /**
+     * Pengajuan relawan terbaru (null jika belum pernah mengajukan).
+     */
+    public function latestVolunteerApplication(): ?VolunteerApplication
+    {
+        return $this->volunteerApplications()->latest()->latest('id')->first();
+    }
+
+    /**
+     * Syarat pelapor aktif untuk mendaftar relawan: jumlah laporan tuntas dan persentase tuntas
+     * dari laporan yang sudah diputuskan (tuntas + ditolak). Laporan yang masih berjalan tidak dihitung.
+     *
+     * @return array{done: int, decided: int, rate: int, enoughDone: bool, enoughRate: bool, eligible: bool}
+     */
+    public function volunteerEligibility(): array
+    {
+        $counts = $this->reports()
+            ->whereIn('status', ['tuntas', 'ditolak'])
+            ->selectRaw('status, count(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        $done = (int) ($counts['tuntas'] ?? 0);
+        $decided = $done + (int) ($counts['ditolak'] ?? 0);
+        $rate = $decided > 0 ? (int) floor($done / $decided * 100) : 0;
+        $enoughDone = $done >= VolunteerApplication::MIN_DONE_REPORTS;
+        $enoughRate = $decided > 0 && $rate >= VolunteerApplication::MIN_DONE_RATE;
+
+        return [
+            'done' => $done,
+            'decided' => $decided,
+            'rate' => $rate,
+            'enoughDone' => $enoughDone,
+            'enoughRate' => $enoughRate,
+            'eligible' => $enoughDone && $enoughRate,
+        ];
+    }
+
+    /**
+     * NIK tersamar untuk tampilan, contoh 3374••••••••0003. Null jika belum ada atau gagal dibaca.
+     */
+    public function maskedNik(): ?string
+    {
+        if (! $this->nik_encrypted) {
+            return null;
+        }
+
+        try {
+            $nik = Crypt::decryptString($this->nik_encrypted);
+        } catch (DecryptException) {
+            return null;
+        }
+
+        return substr($nik, 0, 4).str_repeat('•', max(0, strlen($nik) - 8)).substr($nik, -4);
     }
 
     /**

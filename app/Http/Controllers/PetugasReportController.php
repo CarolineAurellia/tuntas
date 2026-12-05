@@ -6,7 +6,9 @@ use App\Http\Requests\UpdateReportStatusRequest;
 use App\Models\PointTransaction;
 use App\Models\Report;
 use App\Models\ReportLog;
+use App\Models\RewardClaim;
 use App\Models\User;
+use App\Models\VolunteerApplication;
 use App\Models\VolunteerReview;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -107,6 +109,12 @@ class PetugasReportController extends Controller
                 ->groupBy('status')
                 ->pluck('total', 'status')
                 ->all(),
+            'todo' => [
+                ['label' => 'Laporan perlu dicek', 'count' => $this->unitQuery()->where('status', 'menunggu')->count(), 'icon' => 'ph-tray', 'url' => route('petugas.laporan')],
+                ['label' => 'Sedang diproses', 'count' => $this->unitQuery()->where('status', 'diproses')->count(), 'icon' => 'ph-truck', 'url' => route('petugas.laporan')],
+                ['label' => 'Pengajuan relawan', 'count' => VolunteerApplication::query()->where('status', 'menunggu')->count(), 'icon' => 'ph-identification-card', 'url' => route('petugas.relawan')],
+                ['label' => 'Hadiah perlu disiapkan', 'count' => RewardClaim::query()->whereIn('status', RewardClaim::OPEN_STATUSES)->count(), 'icon' => 'ph-gift', 'url' => route('petugas.hadiah')],
+            ],
         ]);
     }
 

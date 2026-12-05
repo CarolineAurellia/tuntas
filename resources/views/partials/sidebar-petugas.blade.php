@@ -21,6 +21,13 @@
         <i class="{{ request()->is('petugas/hadiah*') ? 'ph-fill' : 'ph' }} ph-gift"></i>
         <span>Klaim hadiah</span>
     </a>
+    <a href="{{ route('petugas.relawan') }}" class="nav-item-link {{ request()->is('petugas/relawan*') ? 'active' : '' }}">
+        <i class="{{ request()->is('petugas/relawan*') ? 'ph-fill' : 'ph' }} ph-identification-card"></i>
+        <span>Pengajuan relawan</span>
+        @if ($pendingVolunteerCount > 0)
+            <span class="nav-count" title="Perlu dicek">{{ $pendingVolunteerCount }}</span>
+        @endif
+    </a>
     <a href="{{ route('petugas.akun') }}" class="nav-item-link {{ request()->is('petugas/akun*') ? 'active' : '' }}">
         <i class="{{ request()->is('petugas/akun*') ? 'ph-fill' : 'ph' }} ph-user"></i>
         <span>Akun</span>

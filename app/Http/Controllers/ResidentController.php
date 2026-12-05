@@ -123,6 +123,9 @@ class ResidentController extends Controller
             'url' => route('warga.laporan.show', $item['code']),
         ], $nearby);
 
+        $rewards = collect(PointTransaction::REWARDS)->where('stock', '>', 0)->sortBy('cost');
+        $nextReward = $rewards->first(fn (array $reward): bool => $reward['cost'] > $user->points);
+
         $board = User::leaderboard('bulan', '', $user);
         $myIndex = array_search($user->id, array_column($board, 'id'), true);
         $leaders = array_map(fn (array $row): array => ['username' => $row['username'], 'done' => $row['done']], array_slice($board, 0, 3));
@@ -141,6 +144,8 @@ class ResidentController extends Controller
             'boardCount' => count($board),
             'myRank' => $myIndex === false ? count($board) + 1 : $myIndex + 1,
             'myDone' => $myIndex === false ? 0 : $board[$myIndex]['done'],
+            'affordableRewards' => $rewards->where('cost', '<=', $user->points)->count(),
+            'nextReward' => $nextReward,
             'weeklyPoints' => (int) $user->pointTransactions()->where('amount', '>', 0)->where('created_at', '>=', now()->subDays(7))->sum('amount'),
             'volunteerQueueCount' => $user->isVolunteer() ? Report::volunteerQueueFor($user)->count() : 0,
         ]);

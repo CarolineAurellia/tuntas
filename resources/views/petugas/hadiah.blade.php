@@ -99,7 +99,7 @@
                     <div class="empty-state">
                         <span class="icon-circle mb-3"><i class="ph ph-gift"></i></span>
                         <h2 class="dash-title mb-1">Tidak ada klaim di sini</h2>
-                        <p class="text-secondary mb-0">Klaim baru muncul setelah warga menukar poin.</p>
+                        <p class="text-secondary mb-0">Klaim baru muncul di sini begitu ada warga yang menukar poinnya.</p>
                     </div>
                 @else
                     <div class="d-flex flex-column gap-2">

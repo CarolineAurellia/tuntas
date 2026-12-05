@@ -47,7 +47,7 @@
             <div class="empty-state">
                 <span class="icon-circle mb-3"><i class="ph ph-clipboard-text"></i></span>
                 <h2 class="dash-title mb-1">Belum ada laporan {{ strtolower($tabs[$active]) }}</h2>
-                <p class="text-secondary mb-3">Laporan dengan status ini akan muncul di sini.</p>
+                <p class="text-secondary mb-3">Begitu ada laporan dengan status ini, Anda akan melihatnya di sini.</p>
                 <a href="{{ route('warga.laporanku') }}" class="btn btn-outline-primary px-4">Lihat semua laporan</a>
             </div>
         @else

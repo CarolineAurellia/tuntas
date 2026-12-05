@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\Report;
+use App\Models\VolunteerApplication;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -27,6 +28,7 @@ class AppServiceProvider extends ServiceProvider
                 ->where('district', config('demo.unit.district'))
                 ->where('status', 'menunggu')
                 ->count());
+            $view->with('pendingVolunteerCount', VolunteerApplication::query()->where('status', 'menunggu')->count());
         });
 
         // Angka badge "Nilai laporan" di sidebar relawan

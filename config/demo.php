@@ -13,7 +13,7 @@
 
 return [
     'leaderboard' => [
-        ['username' => 'sitirahma', 'title' => 'Penjaga Lingkungan', 'district' => 'Semarang Tengah', 'points' => 220, 'done' => ['bulan' => 5, 'tahun' => 12, 'semua' => 13]],
+        ['username' => 'sitirahma', 'title' => 'Penjaga Lingkungan', 'district' => 'Semarang Tengah', 'points' => 220, 'done' => ['bulan' => 5, 'tahun' => 14, 'semua' => 15]],
         ['username' => 'dewi_relawan', 'title' => 'Relawan Tuntas', 'district' => 'Tembalang', 'points' => 350, 'done' => ['bulan' => 4, 'tahun' => 15, 'semua' => 21]],
         ['username' => 'arif.tmb', 'title' => 'Pelapor Aktif', 'district' => 'Tembalang', 'points' => 140, 'done' => ['bulan' => 4, 'tahun' => 8, 'semua' => 8]],
         ['username' => 'nadia.smg', 'title' => 'Penjaga Lingkungan', 'district' => 'Semarang Selatan', 'points' => 205, 'done' => ['bulan' => 3, 'tahun' => 9, 'semua' => 12]],
@@ -35,7 +35,7 @@ return [
     // valid = diverifikasi/tuntas, rejected = ditolak; akurasi = valid ÷ (valid + ditolak).
     'resident_stats' => [
         'budisantoso' => ['reports' => 3, 'valid' => 2, 'rejected' => 0, 'done' => 1],
-        'sitirahma' => ['reports' => 17, 'valid' => 15, 'rejected' => 1, 'done' => 13],
+        'sitirahma' => ['reports' => 19, 'valid' => 17, 'rejected' => 1, 'done' => 15],
         'dewi_relawan' => ['reports' => 25, 'valid' => 23, 'rejected' => 1, 'done' => 21],
     ],
 

@@ -112,7 +112,7 @@
             <div class="empty-state py-4 d-none" id="emptyList">
                 <span class="icon-circle mb-2"><i class="ph ph-map-pin"></i></span>
                 <div class="fw-semibold">Tidak ada titik yang cocok</div>
-                <div class="small text-secondary">Coba ubah tab atau saringan.</div>
+                <div class="small text-secondary">Belum ada yang cocok. Coba ubah tab atau saringan.</div>
             </div>
         </div>
     </aside>
