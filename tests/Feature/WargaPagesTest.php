@@ -97,7 +97,8 @@ test('peringkat bisa dibuka publik dan diurutkan dari laporan tuntas', function 
     $this->get('/peringkat')
         ->assertOk()
         ->assertSee('Peringkat bulan ini')
-        ->assertSeeInOrder(['sitirahma', 'dewi_relawan', 'arif.tmb'])
+        // Podium ditampilkan 2-1-3 (juara 1 di tengah), lalu daftar mulai peringkat 4
+        ->assertSeeInOrder(['dewi_relawan', 'sitirahma', 'arif.tmb', 'nadia.smg'])
         ->assertSee('Mau masuk peringkat?');
 
     $this->get('/peringkat?periode=semua')
