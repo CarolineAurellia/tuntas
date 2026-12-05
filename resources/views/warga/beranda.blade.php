@@ -6,6 +6,13 @@
     $lifetime = $user->lifetime_points ?? 0;
     $progress = $nextTier ? min(100, round($lifetime / $nextTier['points'] * 100)) : 100;
     $firstName = explode(' ', trim($user->name))[0];
+    $hour = now()->hour;
+    [$greeting, $greetingNote] = match (true) {
+        $hour < 11 => ['Selamat pagi', 'Semoga hari Anda dimulai dengan lingkungan yang bersih.'],
+        $hour < 15 => ['Selamat siang', 'Sedang di jalan? Sampah yang Anda lihat bisa langsung dilaporkan.'],
+        $hour < 18 => ['Selamat sore', 'Sambil pulang, bantu kami melihat sudut kota yang perlu dibersihkan.'],
+        default => ['Selamat malam', 'Terima kasih sudah ikut menjaga Semarang hari ini.'],
+    };
     $isVolunteer = $user->role === 'relawan' || $user->is_volunteer;
 
     // Data laporan, sekitar, dan peringkat disiapkan ResidentController::beranda.
@@ -28,10 +35,8 @@
         <section class="row g-3 g-lg-4 order-0">
             <div class="col-lg-7 order-lg-1">
                 <header class="greet-hero h-100">
-                    <span class="greet-blob greet-blob-1" aria-hidden="true"></span>
-                    <span class="greet-blob greet-blob-2" aria-hidden="true"></span>
                     <div class="d-flex align-items-start justify-content-between gap-3 mb-3">
-                        <span class="greet-pill"><i class="ph-fill ph-sparkle"></i>Mulai aksi Anda</span>
+                        <span class="greet-kicker">Mulai aksi Anda</span>
                         <a href="{{ route('warga.profil') }}" class="greet-profile" title="Buka profil">
                             <x-user-avatar :user="$user" class="greet-avatar" />
                             <span class="d-none d-sm-flex flex-column lh-sm">
@@ -40,8 +45,8 @@
                             </span>
                         </a>
                     </div>
-                    <h1 class="greet-title mb-2">Halo, {{ $firstName }}!</h1>
-                    <p class="greet-text mb-1">Lihat sampah menumpuk di jalan atau taman? Cukup foto, detail laporan terisi otomatis, petugas yang menangani.</p>
+                    <h1 class="greet-title mb-2">{{ $greeting }}, {{ $firstName }}</h1>
+                    <p class="greet-text mb-1">{{ $greetingNote }} Cukup foto, detail laporan terisi otomatis, dan petugas yang menangani.</p>
                     <div class="greet-meta mb-3">{{ now()->locale('id')->translatedFormat('l, j F') }} · <i class="ph ph-map-pin"></i> {{ $district }}</div>
                     <div class="d-flex flex-wrap gap-2">
                         <a href="{{ route('warga.lapor') }}" class="btn btn-accent px-4"><i class="ph-bold ph-camera"></i>Lapor sekarang</a>
@@ -63,6 +68,30 @@
                         </div>
                         <span class="points-coin"><i class="ph-bold ph-coins"></i></span>
                     </div>
+                    <div class="points-stats">
+                        <div>
+                            <strong>#{{ $myRank }}</strong>
+                            <span>peringkat bulan ini</span>
+                        </div>
+                        <div>
+                            <strong>{{ $summary['tuntas'] }}</strong>
+                            <span>laporan tuntas</span>
+                        </div>
+                        <div>
+                            <strong>{{ $affordableRewards }}</strong>
+                            <span>hadiah bisa ditukar</span>
+                        </div>
+                    </div>
+                    @if ($nextReward)
+                        <div class="points-next">
+                            <span class="points-next-icon"><i class="ph {{ $nextReward['icon'] }}"></i></span>
+                            <span class="flex-grow-1 min-w-0">
+                                <span class="d-block small text-mint">Hadiah berikutnya</span>
+                                <span class="d-block fw-semibold text-white text-truncate">{{ $nextReward['name'] }}</span>
+                            </span>
+                            <span class="small fw-bold text-accent text-nowrap">{{ $nextReward['cost'] - $user->points }} poin lagi</span>
+                        </div>
+                    @endif
                     <div>
                         @if ($nextTier)
                             <div class="d-flex justify-content-between small mb-2">

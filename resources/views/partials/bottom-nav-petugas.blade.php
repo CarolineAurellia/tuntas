@@ -12,6 +12,10 @@
         <i class="{{ request()->is('petugas/hadiah*') ? 'ph-fill' : 'ph' }} ph-gift"></i>
         <span>Hadiah</span>
     </a>
+    <a href="{{ route('petugas.relawan') }}" class="{{ request()->is('petugas/relawan*') ? 'active' : '' }}">
+        <i class="{{ request()->is('petugas/relawan*') ? 'ph-fill' : 'ph' }} ph-identification-card"></i>
+        <span>Relawan</span>
+    </a>
     <a href="{{ route('petugas.akun') }}" class="{{ request()->is('petugas/akun*') ? 'active' : '' }}">
         <i class="{{ request()->is('petugas/akun*') ? 'ph-fill' : 'ph' }} ph-user"></i>
         <span>Akun</span>

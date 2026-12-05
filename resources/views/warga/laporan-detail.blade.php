@@ -71,7 +71,7 @@
                 <div class="d-flex flex-wrap align-items-start gap-3">
                     <span class="icon-circle status-ditolak flex-shrink-0"><i class="ph-bold ph-x-circle"></i></span>
                     <div class="flex-grow-1 min-w-0">
-                        <div class="text-caption fw-bold text-uppercase" style="color: var(--tn-danger); letter-spacing: .04em;">Laporan belum bisa ditangani</div>
+                        <div class="text-caption fw-semibold" style="color: var(--tn-danger);">Laporan belum bisa ditangani</div>
                         <h2 class="dash-title mb-1" style="color: var(--tn-danger);">{{ $item['reject']['reason'] }}</h2>
                         <p class="small mb-3" style="color: var(--tn-ink);">{{ $item['reject']['note'] }}</p>
                         @if ($isOwnReport)
@@ -144,7 +144,7 @@
                 <section class="dash-card">
                     <h2 class="dash-title mb-3">Rincian lokasi &amp; laporan</h2>
                     <div class="landmark-box mb-3">
-                        <span class="text-caption fw-semibold text-uppercase" style="letter-spacing: .04em;">Patokan lokasi</span>
+                        <span class="text-caption fw-semibold">Patokan lokasi</span>
                         <div class="fw-semibold">{{ $item['landmark'] }}</div>
                     </div>
                     <dl class="detail-list mb-0">

@@ -206,7 +206,7 @@
             <div class="empty-state">
                 <span class="icon-circle mb-3"><i class="ph ph-tray"></i></span>
                 <h2 class="dash-title mb-1">{{ $hasFilter ? 'Tidak ada laporan yang cocok' : 'Tidak ada laporan di tahap ini' }}</h2>
-                <p class="text-secondary mb-3">{{ $hasFilter ? 'Coba ubah kata kunci atau hapus saringan.' : 'Semua laporan di tahap ini sudah ditangani.' }}</p>
+                <p class="text-secondary mb-3">{{ $hasFilter ? 'Coba ubah kata kunci atau hapus saringan.' : 'Semua laporan di tahap ini sudah ditangani. Kerja bagus.' }}</p>
                 <a href="{{ $hasFilter ? route('petugas.laporan', array_filter(['status' => $status === 'menunggu' ? null : $status])) : route('petugas.laporan', ['status' => 'semua']) }}" class="btn btn-outline-primary px-4">{{ $hasFilter ? 'Hapus filter' : 'Lihat semua laporan' }}</a>
             </div>
         @else
@@ -312,7 +312,7 @@
                 <div class="modal-body">
                     {{-- Ringkasan Syarat Wajib Sebelum Selesai (Interaktif) --}}
                     <div class="proof-checklist mb-3" id="q_checklist">
-                        <div class="text-caption fw-bold text-uppercase mb-1" style="letter-spacing: .04em;">Syarat wajib sebelum selesai:</div>
+                        <div class="text-caption fw-semibold mb-1">Syarat wajib sebelum selesai</div>
                         <div class="d-flex flex-column gap-1 small">
                             <div class="proof-check-item" id="q_checkPhoto">
                                 <i class="ph-bold ph-circle"></i>
@@ -346,7 +346,7 @@
                             @foreach (\App\Http\Controllers\PetugasReportController::COMPLETION_TYPES as $value => $label)
                                 <input type="radio" class="btn-check" name="completion_type" id="q_completion_{{ $value }}" value="{{ $value }}" @checked($reopen === 'complete' && old('completion_type') === $value) required>
                                 <label class="category-option py-2" for="q_completion_{{ $value }}">
-                                    <span class="category-icon"><i class="ph {{ $value === 'ditangani_petugas' ? 'ph-broom' : 'ph-sparkle' }}"></i></span>
+                                    <span class="category-icon"><i class="ph {{ $value === 'ditangani_petugas' ? 'ph-broom' : 'ph-check-square' }}"></i></span>
                                     <span class="flex-grow-1">
                                         <span class="d-block fw-semibold">{{ $label }}</span>
                                         <span class="d-block text-caption text-secondary">{{ $value === 'ditangani_petugas' ? 'Petugas yang membersihkan lokasi' : 'Lokasi sudah bersih saat petugas datang' }}</span>

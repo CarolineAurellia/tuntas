@@ -120,7 +120,7 @@
                         </div>
                         <div id="aiResult" class="ai-card d-none" aria-live="polite">
                             <div class="flex-grow-1">
-                                <div class="text-caption text-secondary mb-1"><i class="ph-bold ph-sparkle"></i> Saran dari AI</div>
+                                <div class="text-caption text-secondary mb-1"><i class="ph-bold ph-scan"></i> Saran dari AI</div>
                                 <div class="fw-bold" id="aiCategory" style="color: var(--tn-primary);"></div>
                                 <div class="d-flex align-items-center gap-2 mt-2">
                                     <div class="progress flex-grow-1" style="height: .375rem;" role="progressbar" aria-label="Tingkat keyakinan AI"><div class="progress-bar" id="aiBar"></div></div>
@@ -200,7 +200,7 @@
                         <label for="description" class="visually-hidden">Deskripsi</label>
                         <textarea id="description" name="description" class="form-control" rows="3" maxlength="280" placeholder="Sampah plastik menumpuk sejak seminggu, mulai bau"></textarea>
                         <div class="d-flex justify-content-between align-items-center mt-1">
-                            <button type="button" id="useAiDescription" class="hint-chip border-0 d-none"><i class="ph-bold ph-sparkle"></i>Pakai saran AI</button>
+                            <button type="button" id="useAiDescription" class="hint-chip border-0 d-none"><i class="ph-bold ph-scan"></i>Pakai saran AI</button>
                             <span class="form-text ms-auto"><span id="descCount">0</span>/280</span>
                         </div>
                     </section>
@@ -233,7 +233,7 @@
         <div id="successScreen" @class(['d-none' => ! $createdReport]) aria-live="polite">
             <section class="success-hero mb-3">
                 <span class="success-icon"><i class="ph-bold ph-check"></i></span>
-                <h1 class="display-num text-white mb-2" id="successTitle" style="font-size: clamp(1.75rem, 4vw, 2.5rem);">Laporan terkirim!</h1>
+                <h1 class="display-num text-white mb-2" id="successTitle" style="font-size: clamp(1.75rem, 4vw, 2.5rem);">Laporan terkirim</h1>
                 <p class="text-mint mb-4" id="successText">Laporan sedang menunggu pemeriksaan petugas.</p>
                 <div class="ticket-strip">
                     <div>
@@ -291,7 +291,7 @@
         <div id="supportSuccessScreen" class="d-none" aria-live="polite">
             <section class="success-hero mb-3">
                 <span class="success-icon"><i class="ph-bold ph-hand-heart"></i></span>
-                <h1 class="display-num text-white mb-2" style="font-size: clamp(1.75rem, 4vw, 2.5rem);">Dukungan Anda tercatat!</h1>
+                <h1 class="display-num text-white mb-2" style="font-size: clamp(1.75rem, 4vw, 2.5rem);">Dukungan Anda tercatat</h1>
                 <p class="text-mint mb-4">Laporan tidak terkirim ganda. Dukungan Anda menaikkan prioritas penanganan titik ini.</p>
                 <div class="ticket-strip">
                     <div>
@@ -308,7 +308,7 @@
             <section class="dash-card mb-3">
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                     <div>
-                        <div class="text-caption fw-bold text-uppercase" style="color: var(--tn-primary); letter-spacing: .04em;">Hasil dukungan Anda</div>
+                        <div class="text-caption fw-semibold" style="color: var(--tn-primary);">Hasil dukungan Anda</div>
                         <h2 class="dash-title mb-0">Data laporan yang Anda dukung</h2>
                     </div>
                     <span class="badge-status status-tuntas"><i class="ph-bold ph-check-circle"></i>+1 dukungan Anda tercatat</span>
@@ -407,7 +407,7 @@
                     <div class="d-flex align-items-center gap-2">
                         <span class="icon-circle status-diproses" style="width: 2.5rem; height: 2.5rem; font-size: 1.25rem;"><i class="ph-bold ph-copy"></i></span>
                         <div>
-                            <div class="text-caption fw-bold text-uppercase" style="color: #9A4508; letter-spacing: .04em;" id="dupRadius">Laporan serupa di dekat Anda</div>
+                            <div class="text-caption fw-semibold" style="color: #9A4508;" id="dupRadius">Laporan serupa di dekat Anda</div>
                             <h2 class="dash-title mb-0" id="duplicateTitle">Periksa dulu, apakah ini titik yang sama?</h2>
                         </div>
                     </div>

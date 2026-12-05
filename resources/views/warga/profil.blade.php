@@ -172,6 +172,16 @@
                             </div>
                         </li>
                         <li class="p-0">
+                            <a href="{{ route('warga.relawan') }}" class="settings-link">
+                                <span class="settings-icon"><i class="ph ph-hand-heart"></i></span>
+                                <span class="d-flex flex-column lh-sm">
+                                    <span>{{ $user->isVolunteer() ? 'Status relawan' : 'Jadi relawan' }}</span>
+                                    <span class="text-caption text-secondary fw-normal">{{ $user->isVolunteer() ? 'Anda sudah terverifikasi sebagai relawan' : 'Syarat, verifikasi KTP, dan pendaftaran' }}</span>
+                                </span>
+                                <i class="ph ph-caret-right ms-auto"></i>
+                            </a>
+                        </li>
+                        <li class="p-0">
                             <form method="POST" action="{{ route('logout') }}" class="w-100">
                                 @csrf
                                 <button type="submit" class="settings-link text-danger">

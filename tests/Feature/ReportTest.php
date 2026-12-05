@@ -48,7 +48,7 @@ test('warga mengirim laporan dan melihat layar sukses dengan nomor laporan', fun
         ->and(is_file(ReportController::photoPath($report->photo_path)))->toBeTrue()
         ->and($report->logs()->count())->toBe(1);
 
-    $this->get('/lapor')->assertOk()->assertSee($report->code)->assertSee('Laporan terkirim!');
+    $this->get('/lapor')->assertOk()->assertSee($report->code)->assertSee('Laporan terkirim');
     $this->get($report->photoUrl())->assertOk()->assertHeader('Content-Type', 'image/jpeg');
 });
 

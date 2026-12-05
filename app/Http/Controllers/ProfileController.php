@@ -6,10 +6,8 @@ use App\Http\Requests\UpdatePasswordRequest;
 use App\Http\Requests\UpdatePhotoRequest;
 use App\Http\Requests\UpdateProfileRequest;
 use App\Models\User;
-use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -25,7 +23,7 @@ class ProfileController extends Controller
 
         return view('warga.profil', [
             'user' => $user,
-            'maskedNik' => $this->maskedNik($user),
+            'maskedNik' => $user->maskedNik(),
         ]);
     }
 
@@ -100,23 +98,5 @@ class ProfileController extends Controller
         if ($path && is_file($path)) {
             unlink($path);
         }
-    }
-
-    /**
-     * NIK hanya ditampilkan 4 digit awal dan 4 digit akhir (PRD bagian 8: tidak ada yang melihat NIK utuh).
-     */
-    private function maskedNik(User $user): ?string
-    {
-        if (! $user->nik_encrypted) {
-            return null;
-        }
-
-        try {
-            $nik = Crypt::decryptString($user->nik_encrypted);
-        } catch (DecryptException) {
-            return null;
-        }
-
-        return substr($nik, 0, 4).str_repeat('•', strlen($nik) - 8).substr($nik, -4);
     }
 }

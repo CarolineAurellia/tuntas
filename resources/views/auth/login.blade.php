@@ -96,7 +96,7 @@
                 <div class="bg-white p-2 p-md-3 rounded-3 border mb-2 d-flex align-items-center justify-content-between gap-2" style="border-color: var(--tn-line) !important;">
                     <div class="overflow-hidden">
                         <div class="d-flex align-items-center gap-1 mb-1">
-                            <span class="badge-status status-tuntas py-0 px-2">Warga baru</span>
+                            <span class="badge-status status-diverifikasi py-0 px-2">Warga baru</span>
                             <span class="small fw-semibold text-truncate">Budi Santoso</span>
                         </div>
                         <div class="text-caption text-secondary text-truncate">warga@tuntas.test · coba lapor dari awal</div>
@@ -124,8 +124,25 @@
                     </button>
                 </div>
 
-                <!-- Akun 3: Petugas -->
+
+                <!-- Akun 3: Relawan (Warga Terpercaya) -->
                 <div class="bg-white p-2 p-md-3 rounded-3 border mb-2 d-flex align-items-center justify-content-between gap-2" style="border-color: var(--tn-line) !important;">
+                    <div class="overflow-hidden">
+                        <div class="d-flex align-items-center gap-1 mb-1">
+                            <span class="badge-status status-tuntas py-0 px-2">Relawan</span>
+                            <span class="small fw-semibold text-truncate">Dewi Lestari</span>
+                        </div>
+                        <div class="text-caption text-secondary text-truncate">relawan@tuntas.test · bisa menyaring laporan</div>
+                    </div>
+                    <button type="button" 
+                            class="btn btn-outline-primary btn-sm px-3 flex-shrink-0" 
+                            onclick="isiAkun('relawan@tuntas.test', 'password')">
+                        Pilih
+                    </button>
+                </div>
+
+                <!-- Akun 4: Petugas -->
+                <div class="bg-white p-2 p-md-3 rounded-3 border d-flex align-items-center justify-content-between gap-2" style="border-color: var(--tn-line) !important;">
                     <div class="overflow-hidden">
                         <div class="d-flex align-items-center gap-1 mb-1">
                             <span class="badge-status badge-primary py-0 px-2">Petugas</span>
@@ -136,22 +153,6 @@
                     <button type="button" 
                             class="btn btn-outline-primary btn-sm px-3 flex-shrink-0" 
                             onclick="isiAkun('petugas@tuntas.test', 'password')">
-                        Pilih
-                    </button>
-                </div>
-
-                <!-- Akun 4: Relawan (Warga Terpercaya) -->
-                <div class="bg-white p-2 p-md-3 rounded-3 border d-flex align-items-center justify-content-between gap-2" style="border-color: var(--tn-line) !important;">
-                    <div class="overflow-hidden">
-                        <div class="d-flex align-items-center gap-1 mb-1">
-                            <span class="badge-status status-diverifikasi py-0 px-2">Relawan</span>
-                            <span class="small fw-semibold text-truncate">Dewi Lestari</span>
-                        </div>
-                        <div class="text-caption text-secondary text-truncate">relawan@tuntas.test · bisa menyaring laporan</div>
-                    </div>
-                    <button type="button" 
-                            class="btn btn-outline-primary btn-sm px-3 flex-shrink-0" 
-                            onclick="isiAkun('relawan@tuntas.test', 'password')">
                         Pilih
                     </button>
                 </div>

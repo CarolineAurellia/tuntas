@@ -75,7 +75,7 @@
             <div class="empty-state">
                 <span class="icon-circle mb-3"><i class="ph ph-hand-heart"></i></span>
                 <h2 class="dash-title mb-1">Belum ada laporan untuk didukung</h2>
-                <p class="text-secondary mb-3">Coba ubah saringan, atau lihat sebaran laporan di peta.</p>
+                <p class="text-secondary mb-3">Sepertinya sekitar Anda sedang bersih. Coba ubah saringan, atau lihat sebaran laporan di peta.</p>
                 <a href="{{ route('peta') }}" class="btn btn-outline-primary px-4">Buka peta</a>
             </div>
         @else

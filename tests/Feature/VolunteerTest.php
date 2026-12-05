@@ -71,3 +71,24 @@ test('halaman bantu dukung menampilkan laporan warga lain yang masih berjalan', 
         ->assertDontSee('Sudah bersih')
         ->assertDontSee('Laporan milik sendiri');
 });
+
+test('daftar nilai menampilkan satu kartu untuk tiap laporan yang menunggu', function () {
+    $reports = Report::factory()->count(4)->for($this->budi)->create();
+
+    $response = $this->actingAs($this->dewi)->get('/nilai')->assertOk()->assertSee('4 menunggu');
+    foreach ($reports as $report) {
+        $response->assertSee(route('relawan.nilai.show', $report->code));
+    }
+
+    $this->get(route('relawan.nilai.show', $reports->first()->code))
+        ->assertOk()
+        ->assertSee($reports->first()->code)
+        ->assertSee('Laporan ini layak?');
+});
+
+test('laporan yang sudah dinilai tidak bisa dibuka lagi dari halaman nilai', function () {
+    $report = Report::factory()->for($this->budi)->create();
+    $this->actingAs($this->dewi)->post("/nilai/{$report->code}", ['verdict' => 'layak']);
+
+    $this->get(route('relawan.nilai.show', $report->code))->assertRedirect(route('relawan.nilai'));
+});

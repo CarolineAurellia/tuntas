@@ -3,11 +3,13 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\PetugasReportController;
 use App\Http\Controllers\PetugasRewardController;
+use App\Http\Controllers\PetugasVolunteerController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\ReportAnalysisController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ResidentController;
+use App\Http\Controllers\VolunteerApplicationController;
 use App\Http\Controllers\VolunteerController;
 use Illuminate\Support\Facades\Route;
 
@@ -59,6 +61,12 @@ Route::middleware(['auth', 'role:warga'])->group(function () {
     Route::get('/poin', [ResidentController::class, 'poin'])->name('warga.poin');
     Route::post('/poin/tukar', [ResidentController::class, 'redeem'])->middleware('throttle:10,1')->name('warga.poin.redeem');
     Route::post('/poin/klaim/{claim}/batal', [ResidentController::class, 'cancelClaim'])->name('warga.poin.claim.cancel');
+
+    // Daftar relawan: syarat pelapor aktif, formulir KTP + swafoto
+    Route::get('/relawan', [VolunteerApplicationController::class, 'show'])->name('warga.relawan');
+    Route::get('/relawan/daftar', [VolunteerApplicationController::class, 'create'])->name('warga.relawan.create');
+    Route::post('/relawan/daftar', [VolunteerApplicationController::class, 'store'])->middleware('throttle:5,1')->name('warga.relawan.store');
+    Route::post('/relawan/batal', [VolunteerApplicationController::class, 'cancel'])->name('warga.relawan.cancel');
     Route::get('/laporanku', [ResidentController::class, 'laporanku'])->name('warga.laporanku');
     Route::get('/laporan/{code}', [ResidentController::class, 'show'])->name('warga.laporan.show');
 
@@ -73,6 +81,7 @@ Route::middleware(['auth', 'role:warga'])->group(function () {
 // Relawan: menilai laporan Menunggu dicek (PRD bagian 6)
 Route::middleware(['auth', 'role:relawan'])->group(function () {
     Route::get('/nilai', [VolunteerController::class, 'index'])->name('relawan.nilai');
+    Route::get('/nilai/{report:code}', [VolunteerController::class, 'show'])->name('relawan.nilai.show');
     Route::post('/nilai/{report:code}', [VolunteerController::class, 'store'])->middleware('throttle:30,1')->name('relawan.nilai.store');
 });
 
@@ -96,4 +105,8 @@ Route::middleware(['auth', 'role:petugas'])->group(function () {
     Route::get('/petugas/akun', [PetugasReportController::class, 'account'])->name('petugas.akun');
     Route::get('/petugas/hadiah', [PetugasRewardController::class, 'index'])->name('petugas.hadiah');
     Route::post('/petugas/hadiah/{claim}', [PetugasRewardController::class, 'update'])->name('petugas.hadiah.update');
+    Route::get('/petugas/relawan', [PetugasVolunteerController::class, 'index'])->name('petugas.relawan');
+    Route::get('/petugas/relawan/{application}', [PetugasVolunteerController::class, 'show'])->name('petugas.relawan.show');
+    Route::get('/petugas/relawan/{application}/foto/{kind}', [PetugasVolunteerController::class, 'photo'])->whereIn('kind', ['ktp', 'swafoto'])->name('petugas.relawan.photo');
+    Route::post('/petugas/relawan/{application}', [PetugasVolunteerController::class, 'update'])->name('petugas.relawan.update');
 });

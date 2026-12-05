@@ -58,7 +58,7 @@
             <div class="empty-state">
                 <span class="icon-circle mb-2"><i class="ph ph-trophy"></i></span>
                 <div class="fw-semibold">Belum ada laporan tuntas di {{ $district }}</div>
-                <div class="small text-secondary mb-3">Belum ada pelapor di kecamatan ini. Jadilah yang pertama!</div>
+                <div class="small text-secondary mb-3">Belum ada pelapor di kecamatan ini. Jadilah yang pertama.</div>
                 <a href="{{ route('peringkat', array_filter(['periode' => $period === 'bulan' ? null : $period])) }}" class="btn btn-outline-primary px-4">Lihat semua kecamatan</a>
             </div>
         @else
@@ -87,10 +87,10 @@
                 </div>
             </section>
 
-            <div class="row g-3 g-lg-4 align-items-start">
-                {{-- ===== Peringkat 4 dan seterusnya ===== --}}
-                <div class="col-lg-8">
-                    <section class="dash-card p-0 overflow-hidden">
+            <div class="row g-3 g-lg-4 rank-layout">
+                {{-- ===== Peringkat 4 dan seterusnya: digulir di dalam kotak, tingginya mengikuti panel kanan ===== --}}
+                <div class="col-lg-8 rank-list-col">
+                    <section class="dash-card p-0 overflow-hidden rank-list-card">
                         <div class="rank-table-head d-none d-md-flex">
                             <span style="width: 2.5rem;">#</span>
                             <span class="flex-grow-1">Pelapor</span>
@@ -102,7 +102,7 @@
                             <p class="small text-secondary p-4 mb-0">Baru {{ count($ranked) }} pelapor di daftar ini.</p>
                         @endif
                         @php $leaderTop = max(1, $ranked[0]['done'] ?? 1); @endphp
-                        <ol class="list-unstyled mb-0 row-list" start="4" data-rank-board>
+                        <ol class="list-unstyled mb-0 row-list rank-scroll" start="4" data-rank-board>
                             @foreach ($rest as $leader)
                                 @php $isMe = $me === $leader['username']; @endphp
                                 <li class="rank-row has-share {{ $isMe ? 'is-me' : '' }}" style="--share: {{ round($leader['done'] / $leaderTop * 100) }}%;">
@@ -118,12 +118,13 @@
                                 </li>
                             @endforeach
                         </ol>
+                        <p class="rank-list-note"><i class="ph ph-info"></i> Diurutkan berdasarkan laporan tuntas {{ strtolower($periods[$period]) }}. Hanya username dan gelar yang ditampilkan.</p>
                     </section>
-                    <p class="text-caption text-secondary mt-2 mb-0"><i class="ph ph-info"></i> Diurutkan berdasarkan laporan tuntas {{ strtolower($periods[$period]) }}. Hanya username dan gelar yang ditampilkan.</p>
                 </div>
 
                 {{-- ===== Posisimu / ajakan daftar ===== --}}
                 <aside class="col-lg-4">
+                    <div class="leader-aside">
                     @if ($isResident)
                         <div class="leader-panel">
                             <h2 class="dash-title text-white"><i class="ph-bold ph-user text-accent"></i> Posisi Anda</h2>
@@ -137,7 +138,13 @@
                                     <span class="small text-accent fw-semibold text-nowrap">{{ $ranked[$myIndex]['done'] }} tuntas</span>
                                 </div>
                                 @if ($myIndex === 0)
-                                    <p class="small text-mint mb-0">Anda berada di peringkat pertama. Pertahankan!</p>
+                                    <p class="small text-mint mb-0">Anda berada di peringkat pertama. Pertahankan posisi Anda.</p>
+                                @else
+                                    @php $gap = $ranked[$myIndex - 1]['done'] - $ranked[$myIndex]['done'] + 1; @endphp
+                                    <div class="leader-gap">
+                                        <i class="ph-bold ph-trend-up"></i>
+                                        <span><strong>{{ $gap }} laporan tuntas lagi</strong> untuk menyalip {{ $ranked[$myIndex - 1]['username'] }} di posisi #{{ $myIndex }}.</span>
+                                    </div>
                                 @endif
                             @else
                                 <p class="small text-mint mb-0">Belum ada laporan Anda yang tuntas di {{ $district ?: 'periode ini' }}.</p>
@@ -152,8 +159,21 @@
                             <a href="{{ route('login') }}" class="small text-white text-center fw-semibold">Sudah punya akun? Masuk</a>
                         </div>
                     @endif
+                    </div>
                 </aside>
             </div>
         @endif
     </div>
 @endsection
+
+@push('scripts')
+    <script>
+        // Gulir daftar peringkat (bukan halamannya) ke baris akun Anda
+        (function () {
+            const list = document.querySelector('.rank-scroll');
+            const mine = list && list.querySelector('.is-me');
+            if (!mine) { return; }
+            list.scrollTop = mine.offsetTop - list.clientHeight / 2 + mine.offsetHeight / 2;
+        })();
+    </script>
+@endpush

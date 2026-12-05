@@ -42,6 +42,11 @@ class DemoReportsSeeder extends Seeder
     /** @var array<string, User> */
     private array $users = [];
 
+    /** @var list<string> */
+    private array $photoPool = [];
+
+    private int $photoIndex = 0;
+
     public function run(): void
     {
         mt_srand(2026);
@@ -59,6 +64,23 @@ class DemoReportsSeeder extends Seeder
         $this->seedRewardClaims();
 
         User::query()->whereIn('role', ['warga', 'relawan'])->each(fn (User $user) => $user->recalculatePoints());
+    }
+
+    /**
+     * Foto contoh bergantian dari public/images/laporan supaya tiap laporan tidak memakai gambar yang sama.
+     * Jika folder itu kosong, semua laporan memakai foto hero.
+     */
+    private function nextPhoto(): string
+    {
+        if ($this->photoPool === []) {
+            $files = glob(public_path('images/laporan/*.{jpg,jpeg,png,webp}'), GLOB_BRACE) ?: [];
+            sort($files);
+            $this->photoPool = $files === []
+                ? ['demo/hero.jpg']
+                : array_map(fn (string $file): string => 'demo/laporan/'.basename($file), $files);
+        }
+
+        return $this->photoPool[$this->photoIndex++ % count($this->photoPool)];
     }
 
     private function clearReports(): void
@@ -125,7 +147,7 @@ class DemoReportsSeeder extends Seeder
                 'district' => config('demo.unit.district'),
                 'lat' => $row['lat'],
                 'lng' => $row['lng'],
-                'photo_path' => $row['photo'] ? 'demo/hero.jpg' : null,
+                'photo_path' => $row['photo'] ? $this->nextPhoto() : null,
                 'status' => $row['status'],
                 'handled_by' => $handler?->id,
                 'reject_reason' => $row['reject']['reason'] ?? null,
@@ -175,7 +197,7 @@ class DemoReportsSeeder extends Seeder
                 'district' => $row['district'],
                 'lat' => $row['lat'],
                 'lng' => $row['lng'],
-                'photo_path' => $row['photo'] ? 'demo/hero.jpg' : null,
+                'photo_path' => $row['photo'] ? $this->nextPhoto() : null,
                 'status' => $row['status'],
                 'reject_reason' => isset($row['reject']) ? ($rejectKeys[$row['reject']['reason']] ?? 'lainnya') : null,
                 'reject_note' => $row['reject']['note'] ?? null,
@@ -229,7 +251,7 @@ class DemoReportsSeeder extends Seeder
                         'district' => $leader['district'],
                         'lat' => $lat + mt_rand(-80, 80) / 10000,
                         'lng' => $lng + mt_rand(-80, 80) / 10000,
-                        'photo_path' => 'demo/hero.jpg',
+                        'photo_path' => $this->nextPhoto(),
                         'status' => 'tuntas',
                         'completion_type' => 'ditangani_petugas',
                         'completion_note' => 'Lokasi sudah dibersihkan petugas.',

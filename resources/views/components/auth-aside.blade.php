@@ -5,7 +5,7 @@
     $content = $step === 1
         ? [
             'eyebrow' => 'Daftar dalam 2 langkah',
-            'title' => 'Bergabung bersama warga Semarang',
+            'title' => 'Semarang bersih dimulai dari laporan Anda',
             'text' => 'Daftar sekarang, lalu Anda bisa langsung melapor dan mengumpulkan poin.',
             'items' => [
                 ['ph-identification-card', 'Kenapa pakai NIK?', 'Satu NIK untuk satu akun, agar tidak ada akun ganda atau laporan palsu.'],
