@@ -45,7 +45,7 @@
                         <div class="podium-name text-truncate">{{ $reporter['username'] }}</div>
                         <div class="text-caption text-secondary">{{ $reporter['title'] }}</div>
                     </div>
-                    <span class="fw-semibold">{{ $reporter['done'] }}</span>
+                    <span class="fw-semibold text-nowrap" style="color: var(--tn-primary);">{{ $reporter['done'] }} <span class="text-caption fw-normal text-secondary">tuntas</span></span>
                 </li>
             @endforeach
         </ol>

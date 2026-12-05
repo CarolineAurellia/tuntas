@@ -120,13 +120,13 @@
                                         <div class="text-caption text-secondary text-truncate"><i class="ph-fill ph-medal" style="color: var(--tn-butter-ink);"></i> {{ $leader['title'] }}<span class="d-md-none"> · {{ $leader['district'] }}</span></div>
                                     </div>
                                     <span class="small text-secondary d-none d-md-block text-truncate" style="width: 10rem;">{{ $leader['district'] }}</span>
-                                    <span class="rank-done" style="width: 5.5rem;">{{ $leader['done'][$period] }}<span class="d-md-none text-caption fw-normal text-secondary"> tuntas</span></span>
+                                    <span class="rank-done" style="width: 6.5rem;">{{ $leader['done'][$period] }} <span class="text-caption fw-normal text-secondary">tuntas</span></span>
                                     <span class="small text-secondary text-end d-none d-md-block" style="width: 5rem;">{{ $leader['points'] }}</span>
                                 </li>
                             @endforeach
                         </ol>
                     </section>
-                    <p class="text-caption text-secondary mt-2 mb-0"><i class="ph ph-info"></i> Diurutkan dari jumlah laporan tuntas {{ strtolower($periods[$period]) }}; kalau sama, dibandingkan poin. <strong>Gelar</strong> dihitung dari total poin sepanjang masa, jadi pelapor bergelar Warga Peduli bisa saja berada di atas Pelapor Aktif kalau bulan ini lebih rajin. Yang tampil hanya username dan gelar, bukan nama asli.</p>
+                    <p class="text-caption text-secondary mt-2 mb-0"><i class="ph ph-info"></i> Peringkat diurutkan dari jumlah laporan tuntas {{ strtolower($periods[$period]) }}. Demi privasi, hanya username dan gelar yang ditampilkan.</p>
                 </div>
 
                 {{-- ===== Posisimu / ajakan daftar ===== --}}
@@ -137,16 +137,14 @@
                             @if ($myIndex !== false)
                                 <div class="leader-me">
                                     <span class="leader-me-rank">#{{ $myIndex + 1 }}</span>
-                                    <div class="flex-grow-1">
-                                        <div class="fw-semibold">{{ $me }}</div>
-                                        <div class="small text-accent">{{ $ranked[$myIndex]['done'][$period] }} laporan tuntas · {{ $periods[$period] }}</div>
+                                    <div class="flex-grow-1 min-w-0">
+                                        <div class="fw-semibold text-truncate">{{ $me }}</div>
+                                        <div class="small text-mint">Dari {{ count($ranked) }} pelapor</div>
                                     </div>
+                                    <span class="small text-accent fw-semibold text-nowrap">{{ $ranked[$myIndex]['done'][$period] }} tuntas</span>
                                 </div>
-                                @if ($myIndex > 0)
-                                    @php $gap = $ranked[$myIndex - 1]['done'][$period] - $ranked[$myIndex]['done'][$period]; @endphp
-                                    <p class="small text-mint mb-0">{{ max(1, $gap + 1) }} laporan tuntas lagi untuk menyusul {{ $ranked[$myIndex - 1]['username'] }}.</p>
-                                @else
-                                    <p class="small text-mint mb-0">Kamu di puncak. Pertahankan!</p>
+                                @if ($myIndex === 0)
+                                    <p class="small text-mint mb-0">Kamu di peringkat teratas periode ini. Pertahankan!</p>
                                 @endif
                             @else
                                 <p class="small text-mint mb-0">Kamu belum punya laporan tuntas di {{ $district ?: 'periode ini' }}.</p>

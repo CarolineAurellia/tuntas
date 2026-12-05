@@ -197,20 +197,19 @@
                         @if ($myIndex !== false)
                             <div class="leader-me">
                                 <span class="leader-me-rank">#{{ $myIndex + 1 }}</span>
-                                <div class="flex-grow-1">
-                                    <div class="fw-semibold">{{ $user->username ?? $user->name }}</div>
-                                    <div class="small text-accent">{{ $ranked[$myIndex]['done'] }} laporan tuntas · {{ $periods[$period] }}</div>
+                                <div class="flex-grow-1 min-w-0">
+                                    <div class="fw-semibold text-truncate">{{ $user->username ?? $user->name }}</div>
+                                    <div class="small text-mint">Dari {{ count($ranked) }} pelapor · {{ $periods[$period] }}</div>
                                 </div>
+                                <span class="small text-accent fw-semibold text-nowrap">{{ $ranked[$myIndex]['done'] }} tuntas</span>
                             </div>
-                            @if ($myIndex > 0)
-                                <p class="small text-mint mb-0">{{ $ranked[$myIndex - 1]['done'] - $ranked[$myIndex]['done'] + 1 }} laporan tuntas lagi untuk menyusul {{ $ranked[$myIndex - 1]['username'] }}.</p>
-                            @else
-                                <p class="small text-mint mb-0">Kamu di puncak. Pertahankan!</p>
+                            @if ($myIndex === 0)
+                                <p class="small text-mint mb-0">Kamu di peringkat teratas periode ini. Pertahankan!</p>
                             @endif
                         @else
                             <p class="small text-mint mb-0">Kamu belum punya laporan tuntas di {{ $district }}.</p>
                         @endif
-                        <p class="text-caption text-mint mb-0 mt-auto">Peringkat dihitung dari jumlah laporan yang tuntas. Yang tampil hanya username dan gelar, bukan nama asli.</p>
+                        <p class="text-caption text-mint mb-0 mt-auto">Diurutkan dari jumlah laporan tuntas. Hanya username dan gelar yang ditampilkan.</p>
                     </div>
                 </div>
             </div>
