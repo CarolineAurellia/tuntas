@@ -3,13 +3,18 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\UpdateReportStatusRequest;
+use App\Models\PointTransaction;
+use App\Models\Report;
+use App\Models\ReportLog;
+use App\Models\User;
+use App\Models\VolunteerReview;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * Halaman petugas: Ringkasan, Daftar laporan, Detail & verifikasi (PRD bagian 11, halaman 15-17).
@@ -19,12 +24,10 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
  * 2. Siap diproses (diverifikasi) → Mulai proses (jadi Diproses)
  * 3. Sedang diproses (diproses) → Wajib unggah foto bukti + keterangan baru bisa Tuntas (Selesai)
  *
- * Perubahan status disimpan di session agar alur demo bisa dicoba juri sebelum tabel reports dibuat.
+ * Setiap perubahan dicatat di riwayat status, dan poin pelapor serta pendukung langsung masuk.
  */
 class PetugasReportController extends Controller
 {
-    private const SESSION_KEY = 'petugas_demo';
-
     /** Alasan penolakan dari daftar tetap (PRD bagian 7). */
     public const REJECT_REASONS = [
         'duplikat' => 'Duplikat laporan lain',
@@ -42,9 +45,21 @@ class PetugasReportController extends Controller
 
     public function dashboard(Request $request): View
     {
+        $unitReports = $this->unitQuery();
+        $monthStart = now()->startOfMonth();
+        $responseHours = (clone $unitReports)->whereNotNull('verified_at')->where('verified_at', '>=', now()->subDays(30))
+            ->get(['created_at', 'verified_at'])
+            ->avg(fn (Report $report): float => $report->created_at->diffInMinutes($report->verified_at) / 60);
+
         return view('petugas.ringkasan', [
             'unit' => config('demo.unit.name'),
-            'reports' => $this->reports($request),
+            'reports' => $this->reports(),
+            'stats' => [
+                ['label' => 'Baru hari ini', 'value' => (clone $unitReports)->where('created_at', '>=', today())->count()],
+                ['label' => 'Tuntas bulan ini', 'value' => (clone $unitReports)->where('status', 'tuntas')->where('completed_at', '>=', $monthStart)->count()],
+                ['label' => 'Ditolak bulan ini', 'value' => (clone $unitReports)->where('status', 'ditolak')->where('updated_at', '>=', $monthStart)->count()],
+                ['label' => 'Rata-rata respons', 'value' => $responseHours === null ? '-' : max(1, (int) round($responseHours)).' jam'],
+            ],
         ]);
     }
 
@@ -52,19 +67,27 @@ class PetugasReportController extends Controller
     {
         return view('petugas.laporan', [
             'unit' => config('demo.unit.name'),
-            'reports' => $this->reports($request),
+            'reports' => $this->reports(),
             'categories' => ReportAnalysisController::CATEGORIES,
         ]);
     }
 
     public function show(Request $request, string $code): View
     {
-        $reports = $this->reports($request);
+        $reports = $this->reports();
         abort_unless(isset($reports[$code]), 404);
+
+        $report = $reports[$code];
+        if ($report['duplicate_of'] && ! isset($reports[$report['duplicate_of']])) {
+            $original = Report::query()->where('code', $report['duplicate_of'])->with(['user', 'logs.user', 'handler'])->first();
+            if ($original) {
+                $reports[$original->code] = $this->toArray($original);
+            }
+        }
 
         return view('petugas.laporan-detail', [
             'unit' => config('demo.unit.name'),
-            'report' => $reports[$code],
+            'report' => $report,
             'reports' => $reports,
             'categories' => ReportAnalysisController::CATEGORIES,
             'rejectReasons' => self::REJECT_REASONS,
@@ -72,12 +95,24 @@ class PetugasReportController extends Controller
         ]);
     }
 
+    /**
+     * Akun petugas: identitas, unit, dan jumlah laporan yang ia tangani per status.
+     */
+    public function account(Request $request): View
+    {
+        return view('petugas.akun', [
+            'handledCounts' => Report::query()
+                ->where('handled_by', $request->user()->id)
+                ->selectRaw('status, count(*) as total')
+                ->groupBy('status')
+                ->pluck('total', 'status')
+                ->all(),
+        ]);
+    }
+
     public function update(UpdateReportStatusRequest $request, string $code): RedirectResponse
     {
-        $reports = $this->reports($request);
-        abort_unless(isset($reports[$code]), 404);
-
-        $report = $reports[$code];
+        $report = $this->unitQuery()->where('code', $code)->firstOrFail();
         $action = $request->validated('action');
 
         // Alur petugas: 1. cek (Valid/Tolak) → 2. mulai proses → 3. selesai proses wajib kirim bukti
@@ -87,33 +122,18 @@ class PetugasReportController extends Controller
             'process' => ['diverifikasi'],
             'complete' => ['diproses'],
         ];
-        if (! in_array($report['status'], $allowedFrom[$action], true)) {
+        if (! in_array($report->status, $allowedFrom[$action], true)) {
             throw ValidationException::withMessages(['action' => 'Status laporan sudah berubah. Muat ulang halaman ini.']);
         }
 
-        $officer = $request->user()->name;
-        $override = ['handler' => $report['handler'] ?? $officer, 'history' => $report['session_history']];
+        $officer = $request->user();
 
-        [$status, $note, $message] = match ($action) {
-            'verify' => ['diverifikasi', 'Laporan valid.', 'Laporan diverifikasi, pelapor mendapat +10 poin. Tekan Mulai proses saat petugas menuju lokasi.'],
-            'reject' => $this->reject($request, $report, $reports, $override),
-            'process' => $this->startProcess($officer, $override),
-            'complete' => $this->complete($request, $code, $override),
-        };
-
-        $override['status'] = $status;
-        if (in_array($action, ['process', 'complete'], true)) {
-            $override['handler'] = $officer;
-        }
-        $override['history'][] = [
-            'status' => $status,
-            'time' => now()->toDateTimeString(),
-            'unit' => 'Petugas '.config('demo.unit.name'),
-            'officer' => $officer,
-            'note' => $note,
-        ];
-
-        $request->session()->put(self::SESSION_KEY.'.'.$code, $override);
+        [$status, $message] = DB::transaction(fn (): array => match ($action) {
+            'verify' => $this->verify($report, $officer),
+            'reject' => $this->reject($request, $report, $officer),
+            'process' => $this->startProcess($report, $officer),
+            'complete' => $this->complete($request, $report, $officer),
+        });
 
         // Dari Ringkasan: tetap di Ringkasan dengan laporan yang sama tetap terpilih agar bisa langsung lanjut
         if ($request->input('from') === 'ringkasan') {
@@ -144,74 +164,52 @@ class PetugasReportController extends Controller
         return redirect()->route('petugas.laporan.show', $code)->with('status', $message);
     }
 
-    /** Tampilkan foto bukti penyelesaian yang diunggah petugas pada sesi demo. */
-    public function proofPhoto(Request $request, string $code): BinaryFileResponse
+    /**
+     * Valid: pelapor +10 poin, pendukung +1 poin (maks 5 per hari), penilaian relawan dicatat benar/salah.
+     *
+     * @return array{0: string, 1: string}
+     */
+    private function verify(Report $report, User $officer): array
     {
-        $reports = $this->reports($request);
-        abort_unless(isset($reports[$code]), 404);
+        $report->update(['status' => 'diverifikasi', 'verified_at' => now(), 'handled_by' => $officer->id]);
+        $this->log($report, $officer, 'diverifikasi', 'Laporan valid.');
 
-        $filename = $reports[$code]['completion']['proof_file'] ?? null;
-        $path = $filename ? self::proofDirectory().'/'.basename($filename) : null;
-        abort_unless($path && is_file($path), 404);
+        $report->user->awardPoints('report_verified', PointTransaction::REPORT_VERIFIED, 'Laporan diverifikasi petugas', $report);
+        $report->supporters->each(fn (User $supporter) => ReportController::awardSupportPoint($supporter, $report));
+        $this->settleVolunteerReviews($report, 'layak');
 
-        $mime = array_search(pathinfo($path, PATHINFO_EXTENSION), UpdateReportStatusRequest::ALLOWED_PROOF_TYPES, true) ?: 'image/jpeg';
-
-        return response()->file($path, [
-            'Content-Type' => $mime,
-            'Cache-Control' => 'private, max-age=3600',
-        ]);
-    }
-
-    /** Mengembalikan semua laporan ke data contoh awal. */
-    public function reset(Request $request): RedirectResponse
-    {
-        $request->session()->forget(self::SESSION_KEY);
-
-        return redirect()->route('petugas.laporan')->with('status', 'Data contoh dikembalikan seperti semula.');
-    }
-
-    /** Folder penyimpanan foto bukti petugas sementara di luar public. */
-    public static function proofDirectory(): string
-    {
-        return storage_path('app/private/proofs');
+        return ['diverifikasi', 'Laporan diverifikasi, pelapor mendapat +10 poin. Tekan Mulai proses saat petugas menuju lokasi.'];
     }
 
     /**
-     * @param  array<string, mixed>  $override
-     * @return array{0: string, 1: string, 2: string}
+     * @return array{0: string, 1: string}
      */
-    private function startProcess(string $officer, array &$override): array
+    private function startProcess(Report $report, User $officer): array
     {
-        $override['handler'] = $officer;
+        $report->update(['status' => 'diproses', 'handled_by' => $officer->id]);
+        $this->log($report, $officer, 'diproses', 'Petugas sedang menuju dan menangani lokasi.');
 
-        return [
-            'diproses',
-            'Petugas sedang menuju dan menangani lokasi.',
-            'Status diubah ke Diproses. Setelah selesai menangani, unggah foto bukti untuk menandai Tuntas.',
-        ];
+        return ['diproses', 'Status diubah ke Diproses. Setelah selesai menangani, unggah foto bukti untuk menandai Tuntas.'];
     }
 
     /**
-     * @param  array<string, mixed>  $report
-     * @param  array<string, array<string, mixed>>  $reports
-     * @param  array<string, mixed>  $override
-     * @return array{0: string, 1: string, 2: string}
+     * @return array{0: string, 1: string}
      */
-    private function reject(UpdateReportStatusRequest $request, array $report, array $reports, array &$override): array
+    private function reject(UpdateReportStatusRequest $request, Report $report, User $officer): array
     {
         $reason = $request->validated('reason');
         $original = null;
 
         // Duplikat wajib menautkan laporan asli yang ada, kategorinya sama, dan lokasinya berdekatan
         if ($reason === 'duplikat') {
-            $original = strtoupper(trim($request->validated('original_code')));
-            $target = $reports[$original] ?? null;
+            $originalCode = strtoupper(trim($request->validated('original_code')));
+            $original = Report::query()->where('code', $originalCode)->first();
 
             $error = match (true) {
-                $target === null => 'Laporan '.$original.' tidak ditemukan.',
-                $original === $report['code'] => 'Tidak bisa menautkan laporan ini sendiri.',
-                $target['category'] !== $report['category'] => 'Kategori '.$original.' berbeda, jadi bukan duplikat.',
-                $this->distanceInMeters($report, $target) > 100 => 'Lokasi '.$original.' terlalu jauh dari laporan ini.',
+                $original === null => 'Laporan '.$originalCode.' tidak ditemukan.',
+                $original->is($report) => 'Tidak bisa menautkan laporan ini sendiri.',
+                $original->category !== $report->category => 'Kategori '.$originalCode.' berbeda, jadi bukan duplikat.',
+                $report->distanceTo($original->lat, $original->lng) > 100 => 'Lokasi '.$originalCode.' terlalu jauh dari laporan ini.',
                 default => null,
             };
             if ($error) {
@@ -219,117 +217,140 @@ class PetugasReportController extends Controller
             }
         }
 
-        $override['reject'] = ['reason' => $reason, 'note' => $request->validated('note'), 'original' => $original];
-        $note = self::REJECT_REASONS[$reason].($original ? ' ('.$original.')' : '').'.';
+        $report->update([
+            'status' => 'ditolak',
+            'reject_reason' => $reason,
+            'reject_note' => $request->validated('note'),
+            'duplicate_of_id' => $original?->id ?? $report->duplicate_of_id,
+            'handled_by' => $officer->id,
+        ]);
+        $this->log($report, $officer, 'ditolak', self::REJECT_REASONS[$reason].($original ? ' ('.$original->code.')' : '').'.');
+        $this->settleVolunteerReviews($report, 'tidak_layak');
 
-        return ['ditolak', $note, 'Laporan ditolak. Pelapor bisa melihat alasannya.'];
+        return ['ditolak', 'Laporan ditolak. Pelapor bisa melihat alasannya.'];
     }
 
     /**
-     * @param  array<string, mixed>  $override
-     * @return array{0: string, 1: string, 2: string}
+     * Tuntas wajib foto bukti. Pelapor mendapat +5 poin.
+     *
+     * @return array{0: string, 1: string}
      */
-    private function complete(UpdateReportStatusRequest $request, string $code, array &$override): array
+    private function complete(UpdateReportStatusRequest $request, Report $report, User $officer): array
     {
         $type = $request->validated('completion_type');
-        $proofFile = $request->file('proof');
-        $ext = UpdateReportStatusRequest::ALLOWED_PROOF_TYPES[$request->proofMime() ?? 'image/jpeg'] ?? 'jpg';
-        $filename = $code.'-'.Str::random(8).'.'.$ext;
+        $extension = UpdateReportStatusRequest::ALLOWED_PROOF_TYPES[$request->proofMime() ?? 'image/jpeg'] ?? 'jpg';
+        $filename = $report->code.'-bukti-'.Str::lower(Str::random(6)).'.'.$extension;
+        $request->file('proof')->move(ReportController::photoDirectory(), $filename);
 
-        $dir = self::proofDirectory();
-        if (! is_dir($dir)) {
-            mkdir($dir, 0755, true);
-        }
-        $proofFile->move($dir, $filename);
+        $report->update([
+            'status' => 'tuntas',
+            'completed_at' => now(),
+            'completion_type' => $type,
+            'completion_note' => $request->validated('note'),
+            'proof_path' => 'reports/'.$filename,
+            'handled_by' => $officer->id,
+        ]);
+        $this->log($report, $officer, 'tuntas', trim(self::COMPLETION_TYPES[$type].'. '.$request->validated('note')));
 
-        $override['completion'] = [
-            'type' => $type,
-            'note' => $request->validated('note'),
-            'proof_file' => $filename,
-        ];
+        $report->user->awardPoints('report_completed', PointTransaction::REPORT_COMPLETED, 'Laporan tuntas ditangani', $report);
 
-        return ['tuntas', trim(self::COMPLETION_TYPES[$type].'. '.$request->validated('note')), 'Bukti terkirim, laporan selesai! Pelapor mendapat +5 poin.'];
+        return ['tuntas', 'Bukti terkirim, laporan selesai! Pelapor mendapat +5 poin.'];
+    }
+
+    private function log(Report $report, User $officer, string $status, string $note): void
+    {
+        $report->logs()->create(['user_id' => $officer->id, 'status' => $status, 'note' => $note]);
     }
 
     /**
-     * Semua laporan di wilayah unit, sudah digabung dengan perubahan dari session.
+     * Tandai penilaian relawan sesuai atau tidak dengan keputusan petugas, lalu hitung ulang akurasinya.
+     */
+    private function settleVolunteerReviews(Report $report, string $verdict): void
+    {
+        $report->volunteerReviews()->with('user')->get()->each(function (VolunteerReview $review) use ($verdict): void {
+            $review->update(['agreed_by_officer' => $review->verdict === $verdict]);
+
+            $settled = $review->user->volunteerReviews()->whereNotNull('agreed_by_officer');
+            $total = (clone $settled)->count();
+            $agreed = (clone $settled)->where('agreed_by_officer', true)->count();
+            $review->user->update(['volunteer_accuracy' => $total ? round($agreed / $total * 100, 2) : null]);
+        });
+    }
+
+    /**
+     * Laporan di wilayah unit petugas (data demo: satu kecamatan).
+     *
+     * @return Builder<Report>
+     */
+    private function unitQuery()
+    {
+        return Report::query()->where('district', config('demo.unit.district'));
+    }
+
+    /**
+     * Semua laporan unit dalam bentuk array yang dipakai tampilan petugas.
      *
      * @return array<string, array<string, mixed>>
      */
-    private function reports(Request $request): array
+    private function reports(): array
     {
-        $overrides = $request->session()->get(self::SESSION_KEY, []);
-        $reports = [];
-
-        foreach (config('demo.unit.reports') as $report) {
-            $override = $overrides[$report['code']] ?? [];
-            $base = $this->baseHistory($report);
-
-            $report = array_merge($report, array_diff_key($override, ['history' => true]));
-            $report['session_history'] = $override['history'] ?? [];
-            $report['history'] = array_merge($base, $report['session_history']);
-            $report['reported_label'] = Carbon::parse($report['reported_at'])->locale('id')->translatedFormat('j M, H.i');
-            $reports[$report['code']] = $report;
-        }
-
-        return $reports;
+        return $this->unitQuery()
+            ->with(['user', 'handler', 'duplicateOf:id,code', 'logs.user', 'volunteerReviews.user'])
+            ->latest()
+            ->get()
+            ->mapWithKeys(fn (Report $report): array => [$report->code => $this->toArray($report)])
+            ->all();
     }
 
     /**
-     * Riwayat status awal sesuai status data contoh, urut dari yang paling lama.
-     *
-     * @param  array<string, mixed>  $report
-     * @return list<array{status: string, time: string, unit: ?string, officer: ?string, note: string}>
+     * @return array<string, mixed>
      */
-    private function baseHistory(array $report): array
+    private function toArray(Report $report): array
     {
-        $at = Carbon::parse($report['reported_at']);
         $unit = 'Petugas '.config('demo.unit.name');
-        $officer = $report['handler'] ?? null;
 
-        $history = [['status' => 'menunggu', 'time' => $at->toDateTimeString(), 'unit' => null, 'officer' => null, 'note' => 'Laporan terkirim.']];
-
-        if ($report['status'] === 'ditolak') {
-            $reject = $report['reject'];
-            $note = self::REJECT_REASONS[$reject['reason']].($reject['original'] ? ' ('.$reject['original'].')' : '').'.';
-            $history[] = ['status' => 'ditolak', 'time' => $at->copy()->addHours(3)->toDateTimeString(), 'unit' => $unit, 'officer' => $officer, 'note' => $note];
-
-            return $history;
-        }
-
-        $steps = [
-            'diverifikasi' => [2, 'Laporan valid.'],
-            'diproses' => [4, 'Petugas sedang menangani lokasi.'],
-            'tuntas' => [24, isset($report['completion']) ? self::COMPLETION_TYPES[$report['completion']['type']].'. '.$report['completion']['note'] : ''],
+        return [
+            'code' => $report->code,
+            'category' => $report->category,
+            'kelurahan' => $report->kelurahan ?? $report->district,
+            'address' => $report->address,
+            'landmark' => $report->landmark,
+            'description' => $report->description ?? '',
+            'reported_at' => $report->created_at->toDateTimeString(),
+            'reported_label' => $report->created_at->locale('id')->translatedFormat('j M, H.i'),
+            'supports' => $report->supports_count,
+            'status' => $report->status,
+            'duplicate_of' => $report->duplicateOf?->code,
+            'reporter' => [
+                'name' => $report->user->name,
+                'username' => $report->user->username ?? $report->user->name,
+                'title' => $report->user->tierTitle(),
+            ],
+            'lat' => $report->lat,
+            'lng' => $report->lng,
+            'photo' => $report->photoUrl(),
+            'proof' => $report->photoUrl('proof'),
+            'handler' => $report->handler?->name,
+            'reject' => $report->status === 'ditolak'
+                ? ['reason' => $report->reject_reason ?? 'lainnya', 'note' => $report->reject_note, 'original' => $report->duplicateOf?->code]
+                : null,
+            'completion' => $report->status === 'tuntas'
+                ? ['type' => $report->completion_type ?? 'ditangani_petugas', 'note' => $report->completion_note]
+                : null,
+            'volunteer_reviews' => $report->volunteerReviews->map(fn (VolunteerReview $review): array => [
+                'verdict' => $review->verdict,
+                'reason' => $review->reason ? (self::REJECT_REASONS[$review->reason] ?? $review->reason) : null,
+                'suggested_category' => $review->suggested_category,
+                'duplicate_code' => $review->duplicate_code,
+                'note' => $review->note,
+            ])->all(),
+            'history' => $report->logs->map(fn (ReportLog $log): array => [
+                'status' => $log->status,
+                'time' => $log->created_at->toDateTimeString(),
+                'unit' => $log->status === 'menunggu' ? null : $unit,
+                'officer' => $log->user?->isPetugas() ? $log->user->name : null,
+                'note' => $log->note ?? '',
+            ])->all(),
         ];
-        $order = array_keys($steps);
-        $reached = array_search($report['status'], $order, true);
-
-        if ($reached === false) {
-            return $history;
-        }
-
-        foreach (array_slice($order, 0, $reached + 1) as $status) {
-            [$hours, $note] = $steps[$status];
-            $history[] = ['status' => $status, 'time' => $at->copy()->addHours($hours)->toDateTimeString(), 'unit' => $unit, 'officer' => $officer, 'note' => $note];
-        }
-
-        return $history;
-    }
-
-    /**
-     * Jarak dua titik dalam meter (rumus haversine).
-     *
-     * @param  array{lat: float, lng: float}  $from
-     * @param  array{lat: float, lng: float}  $to
-     */
-    private function distanceInMeters(array $from, array $to): float
-    {
-        $earthRadius = 6371000;
-        $dLat = deg2rad($to['lat'] - $from['lat']);
-        $dLng = deg2rad($to['lng'] - $from['lng']);
-        $a = sin($dLat / 2) ** 2 + cos(deg2rad($from['lat'])) * cos(deg2rad($to['lat'])) * sin($dLng / 2) ** 2;
-
-        return $earthRadius * 2 * atan2(sqrt($a), sqrt(1 - $a));
     }
 }

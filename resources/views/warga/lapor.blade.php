@@ -33,13 +33,29 @@
         <header class="page-head mb-3 mb-lg-4">
             <a href="{{ route('warga.beranda') }}" class="small fw-semibold text-decoration-none d-inline-flex align-items-center gap-1 mb-2"><i class="ph-bold ph-arrow-left"></i>Beranda</a>
             <h1 class="page-title mb-1">Lapor sampah</h1>
-            <p class="text-secondary mb-0">Empat langkah singkat. Laporanmu langsung masuk ke petugas.</p>
+            <p class="text-secondary mb-0">Empat langkah singkat. Laporan Anda langsung diteruskan ke petugas.</p>
         </header>
 
         {{-- ===== Form laporan ===== --}}
-        {{-- Penyimpanan ke server (POST /lapor) dibuat menyusul. Untuk sekarang pengiriman disimulasikan di browser. --}}
-        <form id="reportForm" action="{{ url('/lapor') }}" method="POST" enctype="multipart/form-data" data-validate>
+        @if ($errors->any())
+            <div class="alert alert-danger d-flex gap-2 align-items-start mb-3" role="alert">
+                <i class="ph-bold ph-warning-circle mt-1"></i>
+                <div>
+                    <div class="fw-semibold">Laporan belum terkirim</div>
+                    <ul class="mb-0 ps-3 small">
+                        @foreach ($errors->all() as $message)
+                            <li>{{ $message }}</li>
+                        @endforeach
+                    </ul>
+                    <div class="small mt-1">Pilih foto kembali, lalu kirim ulang.</div>
+                </div>
+            </div>
+        @endif
+
+        <form id="reportForm" action="{{ route('warga.lapor.store') }}" method="POST" enctype="multipart/form-data" data-validate @class(['d-none' => $createdReport])>
             @csrf
+            <input type="hidden" name="ai_category" id="aiCategoryInput">
+            <input type="hidden" name="ai_confidence" id="aiConfidenceInput">
             <div class="row g-3 g-lg-4 align-items-start">
                 <div class="col-lg-8 d-flex flex-column gap-3">
 
@@ -54,7 +70,7 @@
                         <div id="photoEmpty" class="photo-drop flex-column">
                             <span class="icon-circle mb-2"><i class="ph ph-camera"></i></span>
                             <span class="fw-semibold" style="color: var(--tn-ink);">Foto sampahnya dari dekat</span>
-                            <span class="text-caption text-secondary mb-3">JPG, PNG, atau WebP, maksimal 5 MB</span>
+                            <span class="text-caption text-secondary mb-3">Dari kamera atau galeri HP</span>
                             <div class="d-flex flex-column flex-sm-row gap-2">
                                 <button type="button" id="openCamera" class="btn btn-accent px-4"><i class="ph-bold ph-camera"></i>Buka kamera</button>
                                 <label for="photo" class="btn btn-outline-primary px-4 mb-0"><i class="ph-bold ph-images"></i>Pilih dari galeri</label>
@@ -85,7 +101,7 @@
                             <button type="button" id="retakePhoto" class="photo-retake"><i class="ph-bold ph-arrows-clockwise"></i>Ganti foto</button>
                         </div>
 
-                        <input type="file" id="photo" name="photo" accept="image/jpeg,image/png,image/webp" class="visually-hidden" data-msg="Foto wajib dilampirkan." data-anchor="photoEmpty" required>
+                        <input type="file" id="photo" name="photo" accept="image/*" class="visually-hidden" data-msg="Foto wajib dilampirkan." data-anchor="photoEmpty" required>
                         <div class="d-flex flex-wrap gap-2 mt-3">
                             <span class="hint-chip"><i class="ph ph-user-circle-minus"></i>Hindari wajah orang</span>
                             <span class="hint-chip"><i class="ph ph-car-simple"></i>Hindari plat nomor</span>
@@ -97,7 +113,7 @@
                     <section class="dash-card">
                         <h2 class="step-head"><span class="step-number">2</span>Kategori</h2>
 
-                        <div id="aiWaiting" class="small text-secondary"><i class="ph ph-image"></i> Pilih foto dulu, kategorinya akan disarankan otomatis.</div>
+                        <div id="aiWaiting" class="small text-secondary"><i class="ph ph-image"></i> Pilih foto terlebih dahulu, jenis sampah akan dikenali otomatis.</div>
                         <div id="aiLoading" class="ai-card d-none" aria-live="polite">
                             <span class="spinner-border spinner-border-sm text-primary" aria-hidden="true"></span>
                             <span class="fw-semibold" style="color: var(--tn-primary);">Mengenali foto…</span>
@@ -115,7 +131,7 @@
                             <button type="button" class="btn btn-outline-primary btn-sm px-3 flex-shrink-0" id="changeCategory" style="min-height: 40px;">Ubah kategori</button>
                         </div>
 
-                        <div id="aiFailed" class="ai-note d-none" role="status"><i class="ph-bold ph-warning"></i><span>Kategori belum terdeteksi, pilih manual.</span></div>
+                        <div id="aiFailed" class="ai-note d-none" role="status"><i class="ph-bold ph-warning"></i><span>Jenis sampah belum dikenali. Silakan pilih secara manual.</span></div>
 
                         {{-- Pilihan manual: terbuka jika "Ubah kategori" atau AI gagal --}}
                         <div id="categoryList" class="category-list d-none mt-3" data-field-group="Kategori">
@@ -130,7 +146,7 @@
                                     <span class="category-radio" aria-hidden="true"></span>
                                 </label>
                             @endforeach
-                            <p class="text-caption text-secondary mb-0 mt-1"><i class="ph ph-info"></i> Pilihanmu yang dipakai, saran AI hanya bantuan.</p>
+                            <p class="text-caption text-secondary mb-0 mt-1"><i class="ph ph-info"></i> Pilihan Anda yang digunakan. Saran AI hanya sebagai bantuan.</p>
                         </div>
                     </section>
 
@@ -146,9 +162,9 @@
 
                         <div class="map-picker">
                             <div id="pickMap" class="w-100 h-100" role="region" aria-label="Peta lokasi laporan. Geser pin ke titik sampah."></div>
-                            <button type="button" id="useGps" class="map-gps-btn"><i class="ph-bold ph-crosshair"></i>Pakai lokasiku</button>
+                            <button type="button" id="useGps" class="map-gps-btn"><i class="ph-bold ph-crosshair"></i>Gunakan lokasi saya</button>
                         </div>
-                        <div id="gpsStatus" class="gps-status" aria-live="polite"><i class="ph ph-hand-pointing"></i>Geser pin ke titik sampah, atau pakai lokasimu.</div>
+                        <div id="gpsStatus" class="gps-status" aria-live="polite"><i class="ph ph-hand-pointing"></i>Geser pin ke titik sampah, atau gunakan lokasi Anda.</div>
 
                         <div class="row g-3 mt-1">
                             <div class="col-12">
@@ -170,8 +186,8 @@
                             </div>
                             <div class="col-12">
                                 <label for="context_photo" class="form-label">Foto suasana sekitar <span class="fw-normal text-secondary">(opsional)</span></label>
-                                <input type="file" id="context_photo" name="context_photo" accept="image/jpeg,image/png,image/webp" class="form-control">
-                                <div class="form-text">Membantu petugas mengenali lokasinya.</div>
+                                <input type="file" id="context_photo" name="context_photo" accept="image/*" class="form-control">
+                                <div class="form-text">Membantu petugas menemukan lokasi.</div>
                             </div>
                         </div>
                         <input type="hidden" name="latitude" id="latitude">
@@ -202,7 +218,7 @@
                             <li data-check="landmark"><i class="ph-bold ph-circle"></i><span>Patokan</span><b id="sumLandmark">Belum diisi</b></li>
                         </ul>
                         <button type="submit" class="btn btn-primary w-100 mt-3 d-none d-lg-inline-flex"><i class="ph-bold ph-paper-plane-tilt"></i>Kirim laporan</button>
-                        <p class="text-caption text-secondary text-center mt-2 mb-0">Sistem mengecek laporan serupa di sekitar sebelum dikirim.</p>
+                        <p class="text-caption text-secondary text-center mt-2 mb-0">Sistem akan memeriksa laporan serupa di sekitar lokasi sebelum dikirim.</p>
                     </div>
                 </aside>
             </div>
@@ -214,15 +230,15 @@
         </form>
 
         {{-- ===== Layar sukses kirim laporan baru ===== --}}
-        <div id="successScreen" class="d-none" aria-live="polite">
+        <div id="successScreen" @class(['d-none' => ! $createdReport]) aria-live="polite">
             <section class="success-hero mb-3">
                 <span class="success-icon"><i class="ph-bold ph-check"></i></span>
                 <h1 class="display-num text-white mb-2" id="successTitle" style="font-size: clamp(1.75rem, 4vw, 2.5rem);">Laporan terkirim!</h1>
-                <p class="text-mint mb-4" id="successText">Sekarang lagi menunggu dicek petugas.</p>
+                <p class="text-mint mb-4" id="successText">Laporan sedang menunggu pemeriksaan petugas.</p>
                 <div class="ticket-strip">
                     <div>
                         <div class="text-caption text-mint" id="successCodeLabel">Nomor laporan</div>
-                        <div class="ticket-code" id="successCode">TN-00000000-0000</div>
+                        <div class="ticket-code" id="successCode">{{ $createdReport?->code }}</div>
                     </div>
                     <button type="button" id="copyCode" class="btn btn-accent btn-sm px-3" style="min-height: 40px;"><i class="ph-bold ph-copy"></i>Salin nomor</button>
                 </div>
@@ -231,8 +247,8 @@
             <section class="reward-strip mb-3">
                 <span class="points-coin"><i class="ph-bold ph-coins"></i></span>
                 <div class="flex-grow-1">
-                    <div class="fw-bold" style="color: var(--tn-primary);"><span id="rewardPoints">+15</span> poin menunggumu</div>
-                    <div class="small text-secondary" id="rewardText">+10 saat diverifikasi petugas dan +5 saat tuntas ditangani.</div>
+                    <div class="fw-bold" style="color: var(--tn-primary);"><span id="rewardPoints">+15</span> poin menanti Anda</div>
+                    <div class="small text-secondary" id="rewardText">+10 jika valid, dan +5 setelah sampah dibersihkan.</div>
                 </div>
                 <div class="text-end small fw-semibold text-nowrap" style="color: var(--tn-primary);">{{ auth()->user()->points ?? 0 }} → <span id="rewardAfter">{{ (auth()->user()->points ?? 0) + 15 }}</span> poin</div>
             </section>
@@ -240,21 +256,27 @@
             <div class="row g-3">
                 <div class="col-lg-6">
                     <section class="dash-card h-100">
-                        <div class="success-photo mb-3" id="successPhoto"><i class="ph ph-image"></i></div>
+                        <div class="success-photo mb-3" id="successPhoto">
+                            @if ($createdReport?->photoUrl())
+                                <img src="{{ $createdReport->photoUrl() }}" alt="Foto laporan Anda">
+                            @else
+                                <i class="ph ph-image"></i>
+                            @endif
+                        </div>
                         <x-status-badge status="menunggu" class="mb-2" />
                         <div class="text-caption text-secondary">Kategori</div>
-                        <h2 class="dash-title mb-2" id="successCategory">-</h2>
-                        <div class="small" style="color: var(--tn-ink);"><i class="ph ph-map-pin"></i> <span id="successAddress">-</span></div>
-                        <div class="small text-secondary" id="successPlace">-</div>
+                        <h2 class="dash-title mb-2" id="successCategory">{{ $createdReport?->categoryName() }}</h2>
+                        <div class="small" style="color: var(--tn-ink);"><i class="ph ph-map-pin"></i> <span id="successAddress">{{ $createdReport?->address }}</span></div>
+                        <div class="small text-secondary" id="successPlace">{{ $createdReport ? $createdReport->district.' · Patokan: '.$createdReport->landmark : '' }}</div>
                     </section>
                 </div>
                 <div class="col-lg-6">
                     <section class="dash-card h-100 d-flex flex-column">
                         <h2 class="dash-title mb-3">Proses penanganan</h2>
                         <ol class="process-steps mb-4">
-                            <li class="is-done"><span class="process-dot"></span><div><div class="fw-semibold">Laporan diterima</div><div class="small text-secondary">Masuk ke antrean petugas wilayahmu · baru saja</div></div></li>
-                            <li><span class="process-dot"></span><div><div class="fw-semibold">Dicek petugas</div><div class="small text-secondary">Biasanya dalam beberapa jam kerja · +10 poin kalau valid</div></div></li>
-                            <li><span class="process-dot"></span><div><div class="fw-semibold">Dibersihkan dan difoto</div><div class="small text-secondary">Kamu dapat kabar dan +5 poin saat tuntas</div></div></li>
+                            <li class="is-done"><span class="process-dot"></span><div><div class="fw-semibold">Laporan diterima</div><div class="small text-secondary">Diteruskan ke petugas · baru saja</div></div></li>
+                            <li><span class="process-dot"></span><div><div class="fw-semibold">Dicek petugas</div><div class="small text-secondary">Biasanya dalam beberapa jam · +10 poin jika valid</div></div></li>
+                            <li><span class="process-dot"></span><div><div class="fw-semibold">Dibersihkan dan difoto</div><div class="small text-secondary">Anda mendapat pemberitahuan dan +5 poin</div></div></li>
                         </ol>
                         <div class="d-flex flex-column flex-sm-row gap-2 mt-auto">
                             <a href="{{ route('warga.laporanku') }}" class="btn btn-primary flex-grow-1">Lihat laporanku</a>
@@ -266,41 +288,15 @@
         </div>
 
         {{-- ===== Layar khusus setelah Dukung / Upvote (terpisah agar tidak rancu dengan laporan baru) ===== --}}
-        @php
-            $otherNearbyUpvotes = [
-                [
-                    'code' => 'TN-20261130-0021',
-                    'category' => 'Sampah berserakan di fasilitas umum',
-                    'address' => 'Taman Indonesia Kaya, Jl. Menteri Supeno',
-                    'landmark' => 'Dekat panggung terbuka sisi barat taman',
-                    'description' => 'Gelas plastik dan bungkus makanan menumpuk di sekitar bangku taman.',
-                    'distance' => '320 m darimu',
-                    'time' => 'Kemarin, 16.20',
-                    'supports' => 12,
-                    'status' => 'diproses',
-                ],
-                [
-                    'code' => 'TN-20261130-0030',
-                    'category' => 'Sampah di saluran air/sungai',
-                    'address' => 'Jl. Pahlawan No. 8, Semarang Selatan',
-                    'landmark' => 'Selokan tepat di depan halte Trans Semarang',
-                    'description' => 'Saluran air tertutup botol plastik dan ranting kering, air mulai menggenang.',
-                    'distance' => '450 m darimu',
-                    'time' => 'Kemarin, 14.10',
-                    'supports' => 3,
-                    'status' => 'diverifikasi',
-                ],
-            ];
-        @endphp
         <div id="supportSuccessScreen" class="d-none" aria-live="polite">
             <section class="success-hero mb-3">
                 <span class="success-icon"><i class="ph-bold ph-hand-heart"></i></span>
-                <h1 class="display-num text-white mb-2" style="font-size: clamp(1.75rem, 4vw, 2.5rem);">Dukunganmu tercatat!</h1>
-                <p class="text-mint mb-4">Laporan tidak dikirim ganda. Dukunganmu menaikkan prioritas penanganan titik ini.</p>
+                <h1 class="display-num text-white mb-2" style="font-size: clamp(1.75rem, 4vw, 2.5rem);">Dukungan Anda tercatat!</h1>
+                <p class="text-mint mb-4">Laporan tidak terkirim ganda. Dukungan Anda menaikkan prioritas penanganan titik ini.</p>
                 <div class="ticket-strip">
                     <div>
-                        <div class="text-caption text-mint">Laporan yang kamu dukung</div>
-                        <div class="ticket-code" id="supportedCode">TN-20261201-0011</div>
+                        <div class="text-caption text-mint">Laporan yang Anda dukung</div>
+                        <div class="ticket-code" id="supportedCode">-</div>
                     </div>
                     <div class="d-flex gap-2">
                         <button type="button" id="copySupportedCode" class="btn btn-accent btn-sm px-3" style="min-height: 40px;"><i class="ph-bold ph-copy"></i>Salin nomor</button>
@@ -312,40 +308,39 @@
             <section class="dash-card mb-3">
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                     <div>
-                        <div class="text-caption fw-bold text-uppercase" style="color: var(--tn-primary); letter-spacing: .04em;">Hasil dukunganmu</div>
-                        <h2 class="dash-title mb-0">Data laporan yang kamu dukung</h2>
+                        <div class="text-caption fw-bold text-uppercase" style="color: var(--tn-primary); letter-spacing: .04em;">Hasil dukungan Anda</div>
+                        <h2 class="dash-title mb-0">Data laporan yang Anda dukung</h2>
                     </div>
-                    <span class="badge-status status-tuntas"><i class="ph-bold ph-check-circle"></i>+1 dukunganmu masuk</span>
+                    <span class="badge-status status-tuntas"><i class="ph-bold ph-check-circle"></i>+1 dukungan Anda tercatat</span>
                 </div>
 
                 <div class="row g-3 align-items-center">
                     <div class="col-md-5">
-                        <div class="dup-preview-photo mb-0" style="background-image: url('{{ asset('images/hero.jpg') }}');">
-                            <span class="evidence-tag">TN-20261201-0011 · 40 m darimu</span>
+                        <div class="dup-preview-photo mb-0" id="supportedPhoto">
+                            <span class="evidence-tag" id="supportedTag">-</span>
                         </div>
                     </div>
                     <div class="col-md-7 d-flex flex-column gap-2">
                         <div class="d-flex flex-wrap align-items-center gap-2">
-                            <x-status-badge status="diverifikasi" />
                             <span class="badge-status badge-butter"><i class="ph-bold ph-fire"></i>Prioritas warga</span>
                         </div>
                         <h3 class="dash-title mb-0" id="supportedCategoryTitle">Tumpukan sampah liar</h3>
-                        <div class="small" style="color: var(--tn-ink);"><i class="ph ph-map-pin"></i> Jl. Pandanaran No. 12, Semarang Tengah</div>
-                        <div class="small text-secondary"><i class="ph ph-signpost"></i> Patokan: Sebelah halte BRT Pandanaran, dekat tiang lampu</div>
+                        <div class="small" style="color: var(--tn-ink);"><i class="ph ph-map-pin"></i> <span id="supportedAddress">-</span></div>
+                        <div class="small text-secondary"><i class="ph ph-signpost"></i> Patokan: <span id="supportedLandmark">-</span></div>
 
                         {{-- Kotak Angka Hasil Upvote --}}
                         <div class="upvote-result-box mt-1">
                             <div class="d-flex align-items-center gap-2">
-                                <span class="upvote-count-pill"><i class="ph-bold ph-hand-heart"></i> 7 dukungan</span>
-                                <span class="small text-secondary">Bertambah dari 6 menjadi <strong>7 warga mendukung</strong></span>
+                                <span class="upvote-count-pill"><i class="ph-bold ph-hand-heart"></i> <span id="supportedCount">0</span> dukungan</span>
+                                <span class="small text-secondary" id="supportedMessage"></span>
                             </div>
                             <div class="text-caption text-secondary mt-1">
-                                <i class="ph-bold ph-coins" style="color: var(--tn-primary);"></i> Kamu mendapat <strong>+1 poin kolaborasi</strong> karena mendukung laporan valid (maks. 5/hari).
+                                <i class="ph-bold ph-coins" style="color: var(--tn-primary);"></i> Anda mendapat <strong>+1 poin</strong> jika laporan ini valid (maksimal 5 per hari).
                             </div>
                         </div>
 
                         <div class="pt-1">
-                            <a href="{{ route('warga.laporan.show', 'TN-20261201-0011') }}" class="btn btn-outline-primary btn-sm px-3" style="min-height: 40px;">
+                            <a href="#" id="supportedLink" class="btn btn-outline-primary btn-sm px-3" style="min-height: 40px;">
                                 Buka detail &amp; riwayat laporan <i class="ph-bold ph-arrow-right"></i>
                             </a>
                         </div>
@@ -357,20 +352,20 @@
             <section class="dash-card mb-3">
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                     <div>
-                        <h2 class="dash-title mb-1">Laporan lain di sekitarmu</h2>
-                        <p class="small text-secondary mb-0">Cek isinya dulu, lalu bantu dukung kalau kamu juga melihat masalah sampah ini.</p>
+                        <h2 class="dash-title mb-1">Laporan lain di sekitar Anda</h2>
+                        <p class="small text-secondary mb-0">Periksa isinya, lalu dukung jika Anda juga melihat sampah tersebut.</p>
                     </div>
                     <a href="{{ route('peta') }}" class="dash-link">Lihat di peta <i class="ph-bold ph-arrow-right"></i></a>
                 </div>
 
                 <div class="d-flex flex-column gap-2">
-                    @foreach ($otherNearbyUpvotes as $idx => $item)
+                    @forelse ($otherNearbyUpvotes as $item)
                         <div class="nearby-upvote-card" data-nearby-card>
                             <div class="d-flex align-items-start gap-3 flex-grow-1 min-w-0">
-                                <span class="dup-thumb flex-shrink-0" aria-hidden="true"></span>
+                                <span class="dup-thumb flex-shrink-0" aria-hidden="true" @if ($item['photo']) style="background-image: url('{{ $item['photo'] }}');" @endif></span>
                                 <div class="min-w-0 flex-grow-1">
                                     <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
-                                        <span class="text-caption fw-semibold text-secondary">{{ $item['code'] }} · {{ $item['distance'] }}</span>
+                                        <span class="text-caption fw-semibold text-secondary">{{ $item['code'] }} · {{ $item['district'] }}</span>
                                         <x-status-badge :status="$item['status']" />
                                     </div>
                                     <div class="report-row-title">{{ $item['category'] }}</div>
@@ -384,14 +379,16 @@
                                 </span>
                                 <button type="button" class="btn btn-outline-primary btn-sm px-3" style="min-height: 40px;"
                                         data-preview-upvote='@json($item)'>
-                                    <i class="ph ph-eye"></i>Lihat isi
+                                    <i class="ph ph-eye"></i>Lihat detail
                                 </button>
-                                <button type="button" class="btn btn-support" data-quick-upvote>
+                                <button type="button" class="btn btn-support" data-quick-upvote data-url="{{ $item['support_url'] }}">
                                     <i class="ph-bold ph-hand-heart"></i><span>Dukung</span>
                                 </button>
                             </div>
                         </div>
-                    @endforeach
+                    @empty
+                        <p class="small text-secondary mb-0">Belum ada laporan lain yang bisa didukung.</p>
+                    @endforelse
                 </div>
             </section>
 
@@ -410,55 +407,53 @@
                     <div class="d-flex align-items-center gap-2">
                         <span class="icon-circle status-diproses" style="width: 2.5rem; height: 2.5rem; font-size: 1.25rem;"><i class="ph-bold ph-copy"></i></span>
                         <div>
-                            <div class="text-caption fw-bold text-uppercase" style="color: #9A4508; letter-spacing: .04em;">Terdeteksi radius ±40 m</div>
-                            <h2 class="dash-title mb-0" id="duplicateTitle">Cek dulu, apakah ini titik yang sama?</h2>
+                            <div class="text-caption fw-bold text-uppercase" style="color: #9A4508; letter-spacing: .04em;" id="dupRadius">Laporan serupa di dekat Anda</div>
+                            <h2 class="dash-title mb-0" id="duplicateTitle">Periksa dulu, apakah ini titik yang sama?</h2>
                         </div>
                     </div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
                 </div>
                 <div class="modal-body">
-                    <p class="small text-secondary mb-3">Sudah ada laporan aktif di dekat titikmu. Periksa foto, lokasi, dan patokannya di bawah sebelum mendukung:</p>
+                    <p class="small text-secondary mb-3">Sudah ada laporan yang mirip dengan laporan Anda. Periksa foto dan patokannya:</p>
 
                     {{-- Kartu Preview Jelas Laporan yang Sudah Ada --}}
                     <div class="dup-preview-card mb-3">
-                        <div class="dup-preview-photo" style="background-image: url('{{ asset('images/hero.jpg') }}');">
-                            <span class="evidence-tag">Dilaporkan 2 jam lalu · 40 m darimu</span>
+                        <div class="dup-preview-photo" id="dupPhoto">
+                            <span class="evidence-tag" id="dupTag">-</span>
                         </div>
                         <div class="p-3 d-flex flex-column gap-2">
                             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
-                                <span class="text-caption fw-bold" style="color: var(--tn-primary);">TN-20261201-0011</span>
-                                <x-status-badge status="diverifikasi" />
+                                <span class="text-caption fw-bold" style="color: var(--tn-primary);" id="dupCode">-</span>
                             </div>
 
                             <h3 class="dash-title mb-0" id="duplicateCategory">Tumpukan sampah liar</h3>
 
                             <div class="dup-detail-box">
                                 <div class="small fw-semibold" style="color: var(--tn-ink);">
-                                    <i class="ph-bold ph-map-pin" style="color: var(--tn-primary);"></i> Jl. Pandanaran No. 12, Semarang Tengah
+                                    <i class="ph-bold ph-map-pin" style="color: var(--tn-primary);"></i> <span id="dupAddress">-</span>
                                 </div>
-                                <div class="small mt-1" style="color: #4A3A00;">
-                                    <i class="ph-bold ph-signpost"></i> <strong>Patokan:</strong> Sebelah halte BRT Pandanaran, dekat tiang lampu
+                                <div class="small mt-1" style="color: var(--tn-butter-ink);">
+                                    <i class="ph-bold ph-signpost"></i> <strong>Patokan:</strong> <span id="dupLandmark">-</span>
                                 </div>
                             </div>
 
-                            <p class="small text-secondary mb-0">
-                                “Tumpukan kantong plastik dan kardus basah di pinggir trotoar sejak pagi, mulai mengganggu pejalan kaki.”
-                            </p>
+                            <p class="small text-secondary mb-0" id="dupDesc"></p>
 
                             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-2 border-top" style="border-color: var(--tn-line) !important;">
                                 <span class="officer-supports is-high">
-                                    <i class="ph-bold ph-hand-heart"></i> 6 warga sudah mendukung
+                                    <i class="ph-bold ph-hand-heart"></i> <span id="dupSupports">0</span> warga sudah mendukung
                                 </span>
-                                <a href="{{ route('warga.laporan.show', 'TN-20261201-0011') }}" target="_blank" rel="noopener" class="small fw-semibold text-decoration-none">
-                                    Lihat halaman laporan <i class="ph-bold ph-arrow-square-out"></i>
+                                <a href="#" id="dupLink" target="_blank" rel="noopener" class="small fw-semibold text-decoration-none">
+                                    Lihat detail <i class="ph-bold ph-arrow-square-out"></i>
                                 </a>
                             </div>
                         </div>
                     </div>
 
                     <div class="d-flex flex-column gap-2">
-                        <button type="button" class="btn btn-primary" id="supportExisting"><i class="ph-bold ph-hand-heart"></i>Ya, benar titik ini — Dukung laporan</button>
-                        <button type="button" class="btn btn-outline-primary" id="sendAnyway">Bukan titik yang sama, tetap kirim laporanku</button>
+                        <button type="button" class="btn btn-primary" id="supportExisting"><i class="ph-bold ph-hand-heart"></i>Ya, sama. Dukung laporan ini</button>
+                        <a href="#" class="btn btn-primary d-none" id="openMine"><i class="ph-bold ph-eye"></i>Lihat laporan saya</a>
+                        <button type="button" class="btn btn-outline-primary" id="sendAnyway">Bukan titik yang sama, tetap kirim laporan saya</button>
                     </div>
                 </div>
             </div>
@@ -478,14 +473,14 @@
                 </div>
                 <div class="modal-body">
                     <div class="dup-preview-card mb-3">
-                        <div class="dup-preview-photo" style="background-image: url('{{ asset('images/hero.jpg') }}');">
+                        <div class="dup-preview-photo" id="npPhoto">
                             <span class="evidence-tag" id="npMeta">-</span>
                         </div>
                         <div class="p-3 d-flex flex-column gap-2">
                             <h3 class="dash-title mb-0" id="npCategory">-</h3>
                             <div class="dup-detail-box">
                                 <div class="small fw-semibold" style="color: var(--tn-ink);"><i class="ph-bold ph-map-pin" style="color: var(--tn-primary);"></i> <span id="npAddress">-</span></div>
-                                <div class="small mt-1" style="color: #4A3A00;"><i class="ph-bold ph-signpost"></i> <strong>Patokan:</strong> <span id="npLandmark">-</span></div>
+                                <div class="small mt-1" style="color: var(--tn-butter-ink);"><i class="ph-bold ph-signpost"></i> <strong>Patokan:</strong> <span id="npLandmark">-</span></div>
                             </div>
                             <p class="small text-secondary mb-0" id="npDesc">-</p>
                             <div class="pt-2 border-top d-flex align-items-center justify-content-between" style="border-color: var(--tn-line) !important;">
@@ -522,27 +517,75 @@
             }
 
             // ---------- 1. Foto + pratinjau ----------
+            // Foto dari galeri bisa sangat besar atau berformat lain (misalnya HEIC dari iPhone).
+            // Sebelum dipakai, foto diperkecil jadi JPG maks. 1600 px supaya AI dan server selalu bisa membacanya.
             const photo = document.getElementById('photo');
             const preview = document.getElementById('photoPreview');
+
+            function shrinkImage(file) {
+                return new Promise(function (resolve, reject) {
+                    const url = URL.createObjectURL(file);
+                    const image = new Image();
+                    image.onload = function () {
+                        const scale = Math.min(1, 1600 / Math.max(image.naturalWidth, image.naturalHeight));
+                        const canvas = document.createElement('canvas');
+                        canvas.width = Math.round(image.naturalWidth * scale);
+                        canvas.height = Math.round(image.naturalHeight * scale);
+                        canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+                        URL.revokeObjectURL(url);
+                        canvas.toBlob(function (blob) {
+                            blob ? resolve(new File([blob], 'foto-laporan.jpg', { type: 'image/jpeg' })) : reject(new Error('gagal'));
+                        }, 'image/jpeg', 0.85);
+                    };
+                    image.onerror = function () {
+                        URL.revokeObjectURL(url);
+                        reject(new Error('tidak terbaca'));
+                    };
+                    image.src = url;
+                });
+            }
+
+            // Ganti isi input file dengan versi kecil. Mengembalikan file baru, atau null jika foto tidak terbaca.
+            function prepareInput(input) {
+                const file = input.files[0];
+                if (!file || file.__prepared) {
+                    return Promise.resolve(file || null);
+                }
+                return shrinkImage(file).then(function (small) {
+                    small.__prepared = true;
+                    const transfer = new DataTransfer();
+                    transfer.items.add(small);
+                    input.files = transfer.files;
+                    input.files[0].__prepared = true;
+                    return input.files[0];
+                }).catch(function () {
+                    input.value = '';
+                    return null;
+                });
+            }
+
             photo.addEventListener('change', function () {
-                const file = photo.files[0];
-                if (!file) {
+                if (!photo.files[0]) {
                     return;
                 }
                 clearPhotoError();
-                if (file.size > 5 * 1024 * 1024) {
-                    photo.value = '';
-                    showPhotoError('Foto terlalu besar. Maksimal 5 MB.');
-                    return;
-                }
-                const url = URL.createObjectURL(file);
-                preview.src = url;
-                stopCamera();
-                showPhotoState('preview');
-                document.getElementById('summaryThumb').innerHTML = '<img src="' + url + '" alt="">';
-                document.getElementById('successPhoto').innerHTML = '<img src="' + url + '" alt="Foto laporanmu">';
-                setCheck('photo', true, 'Siap');
-                suggestCategory(file);
+                prepareInput(photo).then(function (file) {
+                    if (!file) {
+                        showPhotoError('Foto ini tidak bisa dibuka. Pilih foto lain.');
+                        return;
+                    }
+                    const url = URL.createObjectURL(file);
+                    preview.src = url;
+                    stopCamera();
+                    showPhotoState('preview');
+                    document.getElementById('summaryThumb').innerHTML = '<img src="' + url + '" alt="">';
+                    setCheck('photo', true, 'Siap');
+                    suggestCategory(file);
+                });
+            });
+
+            document.getElementById('context_photo').addEventListener('change', function () {
+                prepareInput(this);
             });
 
             function showPhotoState(state) {
@@ -594,7 +637,7 @@
                 } catch (error) {
                     stopCamera();
                     showPhotoState(photo.files.length ? 'preview' : 'empty');
-                    showPhotoError('Kamera tidak bisa dibuka. Izinkan akses kamera, atau pilih foto dari galeri.');
+                    showPhotoError('Kamera tidak dapat dibuka. Izinkan akses kamera, atau pilih foto dari galeri.');
                 }
             }
 
@@ -685,7 +728,7 @@
                         document.getElementById('aiConfidence').textContent = result.confidence + '% yakin';
                         const meta = [];
                         if (!result.is_trash) {
-                            meta.push('Foto sepertinya bukan masalah sampah. Coba foto ulang atau pilih manual.');
+                            meta.push('Foto tampaknya bukan sampah. Silakan foto ulang atau pilih jenis secara manual.');
                         }
                         if (result.severity) {
                             meta.push('Keparahan: ' + result.severity);
@@ -694,6 +737,8 @@
                         const radio = document.getElementById('category_' + result.category);
                         radio.checked = true;
                         radio.dispatchEvent(new Event('change', { bubbles: true }));
+                        document.getElementById('aiCategoryInput').value = result.category;
+                        document.getElementById('aiConfidenceInput').value = result.confidence;
                         aiDescription = result.description || '';
                         useAiDescription.classList.toggle('d-none', !aiDescription);
                     })
@@ -763,7 +808,7 @@
                 setCheck('location', true, 'Titik dipilih');
                 reverseGeocode(latlng);
                 if (fromUser) {
-                    setStatus('ok', 'ph-check-circle', 'Titik sudah dipilih. Geser pin kalau kurang pas.');
+                    setStatus('ok', 'ph-check-circle', 'Titik sudah dipilih. Geser pin jika kurang tepat.');
                 }
             }
 
@@ -778,10 +823,10 @@
 
             document.getElementById('useGps').addEventListener('click', function () {
                 if (!navigator.geolocation) {
-                    setStatus('warn', 'ph-warning', 'Browser tidak mendukung GPS. Geser pin secara manual.');
+                    setStatus('warn', 'ph-warning', 'Browser tidak mendukung GPS. Silakan geser pin secara manual.');
                     return;
                 }
-                setStatus('', 'ph-spinner', 'Mencari lokasimu…');
+                setStatus('', 'ph-spinner', 'Mencari lokasi Anda…');
                 navigator.geolocation.getCurrentPosition(function (position) {
                     const latlng = L.latLng(position.coords.latitude, position.coords.longitude);
                     const accuracy = Math.round(position.coords.accuracy);
@@ -799,7 +844,7 @@
                     }
                 }, function () {
                     // PRD: izin ditolak -> peta tetap di pusat Semarang, pin manual
-                    setStatus('warn', 'ph-warning', 'Izin lokasi ditolak. Geser pin ke titik sampah secara manual.');
+                    setStatus('warn', 'ph-warning', 'Izin lokasi ditolak. Silakan geser pin ke titik sampah secara manual.');
                 }, { enableHighAccuracy: true, timeout: 10000 });
             });
 
@@ -843,42 +888,141 @@
                 document.getElementById('descCount').textContent = description.value.length;
             });
 
-            // ---------- Kirim: cek ganda -> sukses ----------
-            // SIMULASI: nanti diganti request ke server yang mengecek laporan aktif kategori sama dalam ±50 m.
+            // ---------- Kirim: cek laporan ganda (foto sama, titik ≤ 20 m, atau kategori sama ±50 m) -> kirim ke server ----------
             const duplicateModal = new bootstrap.Modal(document.getElementById('duplicateModal'));
+            const csrfToken = @json(csrf_token());
+            let readyToSend = false;
+            let duplicateCandidate = null;
+
+            function postJson(url, data) {
+                return fetch(url, {
+                    method: 'POST',
+                    headers: { 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json' },
+                    body: data || new FormData(),
+                }).then(function (response) { return response.json(); });
+            }
+
+            function setSending(sending) {
+                form.querySelectorAll('button[type="submit"]').forEach(function (button) {
+                    button.disabled = sending;
+                    button.innerHTML = sending
+                        ? '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>Mengirim…'
+                        : '<i class="ph-bold ph-paper-plane-tilt"></i>Kirim laporan';
+                });
+            }
+
+            function sendReport() {
+                readyToSend = true;
+                setSending(true);
+                form.submit();
+            }
+
+            function setBackground(element, url) {
+                element.style.backgroundImage = url ? 'url("' + url + '")' : '';
+            }
+
+            // Sidik foto (SHA-1) supaya foto yang sama persis dikenali, di mana pun titiknya
+            function photoHash() {
+                const file = document.getElementById('photo').files[0];
+                if (!file || !window.crypto || !crypto.subtle) {
+                    return Promise.resolve('');
+                }
+                return file.arrayBuffer()
+                    .then(function (buffer) { return crypto.subtle.digest('SHA-1', buffer); })
+                    .then(function (digest) {
+                        return Array.from(new Uint8Array(digest)).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+                    })
+                    .catch(function () { return ''; });
+            }
+
+            const matchLabels = {
+                foto: 'Foto yang sama sudah pernah dilaporkan',
+                titik: 'Sudah ada laporan di titik yang hampir sama',
+                kategori: 'Laporan serupa di dekat Anda',
+            };
+
+            function showDuplicate(item) {
+                duplicateCandidate = item;
+                document.getElementById('dupRadius').textContent = (matchLabels[item.match] || matchLabels.kategori) + ' · ' + item.distance + ' m';
+                document.getElementById('duplicateTitle').textContent = item.mine ? 'Anda sudah melaporkan titik ini' : 'Periksa dulu, apakah ini titik yang sama?';
+                document.getElementById('sendAnyway').classList.toggle('d-none', item.mine);
+                setBackground(document.getElementById('dupPhoto'), item.photo);
+                document.getElementById('dupTag').textContent = 'Dilaporkan ' + item.time;
+                document.getElementById('dupCode').textContent = item.code;
+                document.getElementById('duplicateCategory').textContent = item.category;
+                document.getElementById('dupAddress').textContent = item.address;
+                document.getElementById('dupLandmark').textContent = item.landmark;
+                document.getElementById('dupDesc').textContent = item.description ? '“' + item.description + '”' : '';
+                document.getElementById('dupSupports').textContent = item.supports;
+                document.getElementById('dupLink').href = item.url;
+
+                const supportButton = document.getElementById('supportExisting');
+                supportButton.disabled = item.mine || item.supported || !item.can_support;
+                document.getElementById('openMine').classList.toggle('d-none', !item.mine);
+                document.getElementById('openMine').href = item.url;
+                supportButton.classList.toggle('d-none', item.mine);
+                supportButton.innerHTML = item.mine
+                    ? '<i class="ph-bold ph-info"></i>Ini laporan Anda sendiri'
+                    : (item.supported
+                        ? '<i class="ph-bold ph-check-circle"></i>Sudah Anda dukung'
+                        : (item.can_support
+                            ? '<i class="ph-bold ph-hand-heart"></i>Ya, sama. Dukung laporan ini'
+                            : '<i class="ph-bold ph-info"></i>' + (item.status === 'menunggu' ? 'Sama, tetapi belum diverifikasi petugas' : 'Sama, dan sudah ditangani petugas')));
+                duplicateModal.show();
+            }
+
             form.addEventListener('submit', function (event) {
+                if (readyToSend) {
+                    return;
+                }
                 event.preventDefault();
                 if (!form.checkValidity()) {
                     return; // pesan kesalahan ditampilkan oleh form-validation.js
                 }
-                duplicateModal.show();
+                if (!document.getElementById('latitude').value) {
+                    const center = pin.getLatLng();
+                    document.getElementById('latitude').value = center.lat.toFixed(6);
+                    document.getElementById('longitude').value = center.lng.toFixed(6);
+                }
+
+                setSending(true);
+                const data = new FormData();
+                data.append('latitude', document.getElementById('latitude').value);
+                data.append('longitude', document.getElementById('longitude').value);
+                data.append('category', form.querySelector('input[name="category"]:checked').value);
+
+                photoHash()
+                    .then(function (hash) {
+                        if (hash) { data.append('photo_hash', hash); }
+                        return postJson(@json(route('warga.lapor.duplicates')), data);
+                    })
+                    .then(function (result) {
+                        const reports = result.reports || [];
+                        if (reports.length) {
+                            setSending(false);
+                            showDuplicate(reports[0]);
+                        } else {
+                            sendReport();
+                        }
+                    })
+                    .catch(sendReport);
             });
 
-            function showSuccess(supported) {
+            function showSupportSuccess(item, result) {
                 duplicateModal.hide();
                 form.classList.add('d-none');
                 document.querySelector('.page-head').classList.add('d-none');
 
-                const checked = document.querySelector('input[name="category"]:checked');
-                const categoryLabel = checked ? categories[checked.value] : 'Tumpukan sampah liar';
-
-                if (supported) {
-                    // Tampilkan layar khusus Hasil Upvote (tidak dicampur dengan layar laporan baru)
-                    document.getElementById('supportedCategoryTitle').textContent = categoryLabel;
-                    document.getElementById('supportSuccessScreen').classList.remove('d-none');
-                } else {
-                    // Tampilkan layar sukses laporan baru
-                    const district = document.getElementById('district').value;
-                    const landmark = document.getElementById('landmark').value.trim();
-                    document.getElementById('successCategory').textContent = categoryLabel;
-                    document.getElementById('successAddress').textContent = document.getElementById('address').value.trim() || 'Titik di peta';
-                    document.getElementById('successPlace').textContent = district + (landmark ? ' · Patokan: ' + landmark : '');
-
-                    const now = new Date();
-                    const ymd = now.getFullYear() + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0');
-                    document.getElementById('successCode').textContent = 'TN-' + ymd + '-' + String(Math.floor(Math.random() * 9000) + 1000);
-                    document.getElementById('successScreen').classList.remove('d-none');
-                }
+                document.getElementById('supportedCode').textContent = item.code;
+                document.getElementById('supportedCategoryTitle').textContent = item.category;
+                document.getElementById('supportedAddress').textContent = item.address;
+                document.getElementById('supportedLandmark').textContent = item.landmark;
+                document.getElementById('supportedTag').textContent = item.code + ' · ' + item.distance + ' m dari Anda';
+                setBackground(document.getElementById('supportedPhoto'), item.photo);
+                document.getElementById('supportedCount').textContent = result.supports;
+                document.getElementById('supportedMessage').textContent = result.message;
+                document.getElementById('supportedLink').href = item.url;
+                document.getElementById('supportSuccessScreen').classList.remove('d-none');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
             }
 
@@ -896,31 +1040,53 @@
             bindCopyButton('copyCode', 'successCode');
             bindCopyButton('copySupportedCode', 'supportedCode');
 
-            document.getElementById('supportExisting').addEventListener('click', function () { showSuccess(true); });
-            document.getElementById('sendAnyway').addEventListener('click', function () { showSuccess(false); });
+            document.getElementById('supportExisting').addEventListener('click', function () {
+                const button = this;
+                button.disabled = true;
+                postJson(duplicateCandidate.support_url)
+                    .then(function (result) {
+                        if (!result.ok) {
+                            throw new Error(result.message);
+                        }
+                        showSupportSuccess(duplicateCandidate, result);
+                    })
+                    .catch(function () {
+                        button.disabled = false;
+                        button.textContent = 'Gagal mendukung, silakan coba lagi';
+                    });
+            });
+            document.getElementById('sendAnyway').addEventListener('click', function () {
+                duplicateModal.hide();
+                sendReport();
+            });
 
-            // Interaksi Dukung & Preview untuk daftar "Laporan lain di sekitarmu"
+            // Dukung & lihat isi untuk daftar "Laporan lain di sekitarmu"
             const nearbyModalEl = document.getElementById('nearbyPreviewModal');
             const nearbyModal = new bootstrap.Modal(nearbyModalEl);
             let activeNearbyCard = null;
 
-            function markCardSupported(card) {
-                if (!card || card.dataset.supported === '1') { return; }
-                card.dataset.supported = '1';
-                const countBox = card.querySelector('[data-support-count]');
-                const nextCount = parseInt(countBox.dataset.supportCount, 10) + 1;
-                countBox.dataset.supportCount = String(nextCount);
-                countBox.querySelector('span').textContent = nextCount + ' dukungan';
-
+            function supportCard(card) {
+                if (!card || card.dataset.supported === '1') { return Promise.resolve(); }
                 const btn = card.querySelector('[data-quick-upvote]');
-                btn.classList.add('is-supported');
                 btn.disabled = true;
-                btn.innerHTML = '<i class="ph-bold ph-check-circle"></i><span>Didukung</span>';
+
+                return postJson(btn.dataset.url).then(function (result) {
+                    if (!result.ok) {
+                        btn.disabled = false;
+                        return;
+                    }
+                    card.dataset.supported = '1';
+                    const countBox = card.querySelector('[data-support-count]');
+                    countBox.dataset.supportCount = String(result.supports);
+                    countBox.querySelector('span').textContent = result.supports + ' dukungan';
+                    btn.classList.add('is-supported');
+                    btn.innerHTML = '<i class="ph-bold ph-check-circle"></i><span>Didukung</span>';
+                }).catch(function () { btn.disabled = false; });
             }
 
             document.querySelectorAll('[data-quick-upvote]').forEach(function (btn) {
                 btn.addEventListener('click', function () {
-                    markCardSupported(btn.closest('[data-nearby-card]'));
+                    supportCard(btn.closest('[data-nearby-card]'));
                 });
             });
 
@@ -932,17 +1098,18 @@
                     const currentCount = activeNearbyCard.querySelector('[data-support-count]').dataset.supportCount;
 
                     document.getElementById('npCode').textContent = item.code;
-                    document.getElementById('npMeta').textContent = item.time + ' · ' + item.distance;
+                    document.getElementById('npMeta').textContent = item.time + ' · ' + item.district;
                     document.getElementById('npCategory').textContent = item.category;
                     document.getElementById('npAddress').textContent = item.address;
                     document.getElementById('npLandmark').textContent = item.landmark;
-                    document.getElementById('npDesc').textContent = '“' + item.description + '”';
+                    document.getElementById('npDesc').textContent = item.description ? '“' + item.description + '”' : '';
                     document.getElementById('npSupports').textContent = currentCount;
+                    setBackground(document.getElementById('npPhoto'), item.photo);
 
                     const modalBtn = document.getElementById('npSupportBtn');
                     modalBtn.disabled = already;
                     modalBtn.innerHTML = already
-                        ? '<i class="ph-bold ph-check-circle"></i>Sudah kamu dukung'
+                        ? '<i class="ph-bold ph-check-circle"></i>Sudah Anda dukung'
                         : '<i class="ph-bold ph-hand-heart"></i>Dukung laporan ini';
 
                     nearbyModal.show();
@@ -950,10 +1117,7 @@
             });
 
             document.getElementById('npSupportBtn').addEventListener('click', function () {
-                if (activeNearbyCard) {
-                    markCardSupported(activeNearbyCard);
-                }
-                nearbyModal.hide();
+                supportCard(activeNearbyCard).then(function () { nearbyModal.hide(); });
             });
         })();
     </script>

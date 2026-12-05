@@ -1,8 +1,4 @@
-@php
-    // Jumlah laporan yang menunggu dicek (data contoh + perubahan demo di session)
-    $demoOverrides = session('petugas_demo', []);
-    $waitingCount = count(array_filter(config('demo.unit.reports'), fn (array $r): bool => ($demoOverrides[$r['code']]['status'] ?? $r['status']) === 'menunggu'));
-@endphp
+{{-- $waitingCount dari View composer di AppServiceProvider --}}
 <!-- Sidebar Petugas (Desktop) -->
 <aside class="sidebar">
     <div class="px-2 pb-3 mb-2 d-flex align-items-center gap-2">
@@ -20,6 +16,10 @@
         @if ($waitingCount > 0)
             <span class="nav-count" title="Menunggu dicek">{{ $waitingCount }}</span>
         @endif
+    </a>
+    <a href="{{ route('petugas.hadiah') }}" class="nav-item-link {{ request()->is('petugas/hadiah*') ? 'active' : '' }}">
+        <i class="{{ request()->is('petugas/hadiah*') ? 'ph-fill' : 'ph' }} ph-gift"></i>
+        <span>Klaim hadiah</span>
     </a>
     <a href="{{ route('petugas.akun') }}" class="nav-item-link {{ request()->is('petugas/akun*') ? 'active' : '' }}">
         <i class="{{ request()->is('petugas/akun*') ? 'ph-fill' : 'ph' }} ph-user"></i>

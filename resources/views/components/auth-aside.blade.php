@@ -5,22 +5,22 @@
     $content = $step === 1
         ? [
             'eyebrow' => 'Daftar dalam 2 langkah',
-            'title' => 'Gabung bareng warga Semarang',
-            'text' => 'Daftar sebentar, lalu kamu bisa langsung lapor sampah di ruang publik dan kumpulkan poin.',
+            'title' => 'Bergabung bersama warga Semarang',
+            'text' => 'Daftar sekarang, lalu Anda bisa langsung melapor dan mengumpulkan poin.',
             'items' => [
-                ['ph-identification-card', 'Kenapa pakai NIK?', 'Satu NIK satu akun, jadi laporan iseng dan akun ganda tersaring.'],
-                ['ph-lock-key', 'NIK kamu aman', 'Disimpan terenkripsi dan selalu tampil tersamar, misalnya 3374 •••• •••• 0003.'],
-                ['ph-envelope-simple', 'Langkah berikutnya', 'Kode 6 angka dikirim ke emailmu untuk mengaktifkan akun.'],
+                ['ph-identification-card', 'Kenapa pakai NIK?', 'Satu NIK untuk satu akun, agar tidak ada akun ganda atau laporan palsu.'],
+                ['ph-lock', 'NIK Anda aman', 'Disimpan terenkripsi dan selalu tampil tersamar, misalnya 3374 •••• •••• 0003.'],
+                ['ph-envelope-simple', 'Langkah berikutnya', 'Kode 6 angka akan dikirim ke email Anda untuk mengaktifkan akun.'],
             ],
-            'note' => 'Pendatang dan mahasiswa rantau tetap bisa daftar. Yang dihitung adalah lokasi laporan, bukan alamat KTP.',
+            'note' => 'Perantau tetap dapat mendaftar. Yang dihitung adalah lokasi laporan, bukan alamat KTP.',
         ]
         : [
             'eyebrow' => 'Langkah terakhir',
-            'title' => 'Cek kotak masuk emailmu',
-            'text' => 'Masukkan kode 6 angka dari email supaya akunmu aktif dan siap dipakai melapor.',
+            'title' => 'Periksa kotak masuk email Anda',
+            'text' => 'Masukkan kode 6 angka dari email untuk mengaktifkan akun Anda.',
             'items' => [
-                ['ph-timer', 'Berlaku 10 menit', 'Lewat dari itu, minta kode baru saja.'],
-                ['ph-tray', 'Belum masuk?', 'Cek folder spam atau promosi. Pengirimnya Tuntas.'],
+                ['ph-timer', 'Berlaku 10 menit', 'Jika sudah lewat, silakan minta kode baru.'],
+                ['ph-tray', 'Belum masuk?', 'Periksa folder spam atau promosi.'],
                 ['ph-arrow-clockwise', 'Kirim ulang', 'Bisa minta kode baru setelah 60 detik.'],
             ],
             'note' => null,

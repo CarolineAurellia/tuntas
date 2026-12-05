@@ -55,21 +55,6 @@
                     @if ($photoErrors->has('photo'))
                         <div class="field-error justify-content-center mt-2"><i class="ph-bold ph-warning-circle"></i><span>{{ $photoErrors->first('photo') }}</span></div>
                     @endif
-
-                    <div class="me-stats">
-                        <a href="{{ route('warga.laporanku') }}">
-                            <strong>{{ $stats['reports'] }}</strong>
-                            <span>Laporan terkirim</span>
-                        </a>
-                        <a href="{{ route('warga.laporanku', ['status' => 'tuntas']) }}">
-                            <strong>{{ $stats['done'] }}</strong>
-                            <span>Sudah dibersihkan</span>
-                        </a>
-                        <a href="{{ route('warga.poin') }}">
-                            <strong class="is-points">{{ number_format((int) $user->points, 0, ',', '.') }}</strong>
-                            <span>Poin kamu</span>
-                        </a>
-                    </div>
                 </section>
             </div>
 
@@ -86,26 +71,26 @@
                             <label for="name" class="form-label">Nama lengkap</label>
                             <div class="input-action">
                                 <input type="text" id="name" class="form-control locked-field" value="{{ $user->name }}" readonly aria-describedby="lockedHint">
-                                <i class="ph ph-lock-simple locked-icon" aria-hidden="true"></i>
+                                <i class="ph ph-lock locked-icon" aria-hidden="true"></i>
                             </div>
                         </div>
                         <div class="col-sm-6">
                             <label for="nik" class="form-label">NIK</label>
                             <div class="input-action">
                                 <input type="text" id="nik" class="form-control locked-field font-monospace" value="{{ $maskedNik ?? '–' }}" readonly aria-describedby="lockedHint">
-                                <i class="ph ph-lock-simple locked-icon" aria-hidden="true"></i>
+                                <i class="ph ph-lock locked-icon" aria-hidden="true"></i>
                             </div>
                         </div>
                         <div class="col-12">
                             <label for="email" class="form-label">Alamat email</label>
                             <div class="input-action">
                                 <input type="email" id="email" class="form-control locked-field" value="{{ $user->email }}" readonly aria-describedby="lockedHint">
-                                <i class="ph ph-lock-simple locked-icon" aria-hidden="true"></i>
+                                <i class="ph ph-lock locked-icon" aria-hidden="true"></i>
                             </div>
                         </div>
                     </div>
                     <p id="lockedHint" class="text-caption text-secondary mt-2 mb-0">
-                        <i class="ph ph-info"></i> Nama ikut KTP dan email dipakai untuk masuk, jadi tidak bisa diubah di sini. Nama dan NIK tidak pernah tampil ke publik.
+                        <i class="ph ph-info"></i> Nama mengikuti KTP dan email digunakan untuk masuk, sehingga tidak dapat diubah. Nama dan NIK tidak pernah ditampilkan ke publik.
                     </p>
 
                     <hr class="my-4" style="border-color: var(--tn-line); opacity: 1;">
@@ -126,7 +111,7 @@
                         @error('username')
                             <div class="field-error"><i class="ph-bold ph-warning-circle"></i><span>{{ $message }}</span></div>
                         @else
-                            <div class="form-text">Satu-satunya nama yang tampil di peringkat. 4–20 karakter: huruf kecil, angka, titik, garis bawah.</div>
+                            <div class="form-text">Nama yang ditampilkan di peringkat. 4–20 karakter: huruf kecil, angka, titik, atau garis bawah.</div>
                         @enderror
                     </form>
                 </section>
@@ -140,10 +125,10 @@
                     <ul class="settings-list border-0 rounded-0">
                         <li class="flex-column align-items-stretch p-0">
                             <button class="settings-link" type="button" data-bs-toggle="collapse" data-bs-target="#passwordForm" aria-expanded="{{ $openPassword ? 'true' : 'false' }}" aria-controls="passwordForm">
-                                <span class="settings-icon"><i class="ph ph-lock-key"></i></span>
+                                <span class="settings-icon"><i class="ph ph-lock"></i></span>
                                 <span class="d-flex flex-column lh-sm">
-                                    <span>Ubah kata sandi</span>
-                                    <span class="text-caption text-secondary fw-normal">Pakai password lama untuk konfirmasi</span>
+                                    <span>Ubah password</span>
+                                    <span class="text-caption text-secondary fw-normal">Masukkan password lama terlebih dahulu</span>
                                 </span>
                                 <i class="ph ph-caret-down ms-auto settings-caret"></i>
                             </button>

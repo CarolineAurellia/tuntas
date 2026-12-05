@@ -69,7 +69,7 @@ class UpdatePhotoRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'photo.required' => 'Pilih foto dulu.',
+            'photo.required' => 'Pilih foto terlebih dahulu.',
             'photo.file' => 'Foto gagal diunggah. Coba lagi.',
             'photo.extensions' => 'Pilih foto JPG, PNG, atau WEBP.',
             'photo.max' => 'Ukuran foto maksimal 2 MB.',

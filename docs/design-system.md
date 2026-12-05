@@ -28,15 +28,15 @@ Logo Tuntas adalah **tong sampah dengan tutup sedikit terangkat dan centang lime
 
 ## Gaya bahasa
 
-Pakai "kamu", kalimat pendek, dan nada santai yang tetap sopan. Tombol diawali kata kerja.
+Pakai bahasa Indonesia baku dengan sapaan "Anda" (dan "saya" untuk label milik pengguna, misalnya "Laporan Saya"). Kalimat tetap pendek dan jelas. Hindari kata tidak baku seperti "nggak", "aja", "buat", "bikin", "biar", "beres". Tombol diawali kata kerja.
 
 | Pakai | Hindari |
 | --- | --- |
-| Jepret, lapor, beres | Silakan unggah foto laporan Anda |
+| Foto sampah yang Anda temukan | Jepret sampah yang kamu lihat |
 | Lapor sekarang | Klik di sini untuk melapor |
-| Laporanmu lagi ditangani petugas | Status: dalam proses penanganan |
+| Laporan Anda sedang ditangani petugas | Laporanmu lagi ditangani petugas |
 | NIK harus 16 angka | Error: input tidak valid |
-| +50 poin masuk ke akunmu | Selamat!!! Anda berhasil mendapatkan poin!!! |
+| +50 poin masuk ke akun Anda | Selamat!!! Anda berhasil mendapatkan poin!!! |
 
 ## Warna
 

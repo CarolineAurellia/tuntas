@@ -2,40 +2,27 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\PetugasReportController;
+use App\Http\Controllers\PetugasRewardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\ReportAnalysisController;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\ResidentController;
+use App\Http\Controllers\VolunteerController;
 use Illuminate\Support\Facades\Route;
 
 // Halaman Selamat Datang / Beranda Pengunjung
-Route::get('/', function () {
-    return view('welcome');
-});
+Route::get('/', [ResidentController::class, 'home']);
 
 // Peta laporan: warga yang login mendapat versi warga (filter "Laporan saya" + Dukung),
 // selain itu peta publik (tanpa laporan Menunggu dicek dan Ditolak).
-Route::get('/peta', function () {
-    $user = auth()->user();
-    $isResident = $user && $user->role !== 'petugas' && $user->email_verified_at !== null;
-
-    return view($isResident ? 'warga.peta' : 'peta');
-})->name('peta');
+Route::get('/peta', [ResidentController::class, 'map'])->name('peta');
 
 // Peringkat pelapor: publik (PRD halaman 5). Warga yang login melihat posisinya disorot.
-Route::get('/peringkat', function () {
-    $user = auth()->user();
-    $isResident = $user && $user->role !== 'petugas' && $user->email_verified_at !== null;
-
-    return view('peringkat', ['isResident' => $isResident]);
-})->name('peringkat');
+Route::get('/peringkat', [ResidentController::class, 'peringkat'])->name('peringkat');
 
 // Statistik publik (PRD halaman 4 & bagian 16)
-Route::get('/statistik', function () {
-    $user = auth()->user();
-    $isResident = $user && $user->role !== 'petugas' && $user->email_verified_at !== null;
-
-    return view('statistik', ['isResident' => $isResident]);
-})->name('statistik');
+Route::get('/statistik', [ResidentController::class, 'statistik'])->name('statistik');
 
 // Halaman Styleguide Desain Tuntas (acuan design system)
 Route::get('/styleguide', function () {
@@ -56,29 +43,24 @@ Route::post('/register/verifikasi/kirim-ulang', [RegistrationController::class, 
 
 // Rute Khusus Warga (Hanya untuk pengguna yang login dengan peran 'warga')
 Route::middleware(['auth', 'role:warga'])->group(function () {
-    Route::get('/beranda', function () {
-        return view('warga.beranda');
-    })->name('warga.beranda');
+    Route::get('/beranda', [ResidentController::class, 'beranda'])->name('warga.beranda');
+    Route::get('/dukung', [ResidentController::class, 'dukung'])->name('warga.dukung');
 
-    // Tampilan dulu, penyimpanan laporan dibuat menyusul
-    Route::get('/lapor', function () {
-        return view('warga.lapor');
-    })->name('warga.lapor');
+    Route::get('/lapor', [ReportController::class, 'create'])->name('warga.lapor');
+
+    Route::post('/lapor', [ReportController::class, 'store'])->middleware('throttle:12,1')->name('warga.lapor.store');
+    Route::post('/lapor/cek', [ReportController::class, 'duplicates'])->middleware('throttle:30,1')->name('warga.lapor.duplicates');
+    Route::post('/laporan/{report:code}/dukung', [ReportController::class, 'support'])->middleware('throttle:30,1')->name('warga.laporan.support');
+    Route::delete('/laporan/{report:code}', [ReportController::class, 'destroy'])->name('warga.laporan.destroy');
 
     // Saran kategori dari foto (Gemini). Dibatasi supaya kuota gratis tidak cepat habis.
     Route::post('/lapor/analisis', ReportAnalysisController::class)->middleware('throttle:15,1')->name('warga.lapor.analyze');
 
-    Route::get('/poin', function () {
-        return view('warga.poin');
-    })->name('warga.poin');
-
-    Route::get('/laporanku', function () {
-        return view('warga.laporanku');
-    })->name('warga.laporanku');
-
-    Route::get('/laporan/{code}', function (string $code) {
-        return view('warga.laporan-detail', ['code' => $code]);
-    })->name('warga.laporan.show');
+    Route::get('/poin', [ResidentController::class, 'poin'])->name('warga.poin');
+    Route::post('/poin/tukar', [ResidentController::class, 'redeem'])->middleware('throttle:10,1')->name('warga.poin.redeem');
+    Route::post('/poin/klaim/{claim}/batal', [ResidentController::class, 'cancelClaim'])->name('warga.poin.claim.cancel');
+    Route::get('/laporanku', [ResidentController::class, 'laporanku'])->name('warga.laporanku');
+    Route::get('/laporan/{code}', [ResidentController::class, 'show'])->name('warga.laporan.show');
 
     Route::get('/profil', [ProfileController::class, 'show'])->name('warga.profil');
     Route::put('/profil', [ProfileController::class, 'update'])->name('warga.profil.update');
@@ -88,6 +70,18 @@ Route::middleware(['auth', 'role:warga'])->group(function () {
     Route::delete('/profil/foto', [ProfileController::class, 'destroyPhoto'])->name('warga.profil.photo.destroy');
 });
 
+// Relawan: menilai laporan Menunggu dicek (PRD bagian 6)
+Route::middleware(['auth', 'role:relawan'])->group(function () {
+    Route::get('/nilai', [VolunteerController::class, 'index'])->name('relawan.nilai');
+    Route::post('/nilai/{report:code}', [VolunteerController::class, 'store'])->middleware('throttle:30,1')->name('relawan.nilai.store');
+});
+
+// Foto laporan untuk semua akun yang login (hak akses dicek di controller)
+Route::get('/laporan/{report:code}/foto/{kind}', [ReportController::class, 'photo'])
+    ->middleware('auth')
+    ->whereIn('kind', ['photo', 'context', 'proof'])
+    ->name('laporan.foto');
+
 // Rute Khusus Petugas (Hanya untuk pengguna yang login dengan peran 'petugas')
 Route::middleware(['auth', 'role:petugas'])->group(function () {
     Route::get('/petugas', function () {
@@ -96,12 +90,10 @@ Route::middleware(['auth', 'role:petugas'])->group(function () {
 
     Route::get('/petugas/ringkasan', [PetugasReportController::class, 'dashboard'])->name('petugas.ringkasan');
     Route::get('/petugas/laporan', [PetugasReportController::class, 'index'])->name('petugas.laporan');
-    Route::post('/petugas/laporan/reset', [PetugasReportController::class, 'reset'])->name('petugas.laporan.reset');
     Route::get('/petugas/laporan/{code}', [PetugasReportController::class, 'show'])->name('petugas.laporan.show');
-    Route::get('/petugas/laporan/{code}/bukti', [PetugasReportController::class, 'proofPhoto'])->name('petugas.laporan.proof');
     Route::post('/petugas/laporan/{code}/status', [PetugasReportController::class, 'update'])->name('petugas.laporan.update');
 
-    Route::get('/petugas/akun', function () {
-        return view('petugas.akun');
-    })->name('petugas.akun');
+    Route::get('/petugas/akun', [PetugasReportController::class, 'account'])->name('petugas.akun');
+    Route::get('/petugas/hadiah', [PetugasRewardController::class, 'index'])->name('petugas.hadiah');
+    Route::post('/petugas/hadiah/{claim}', [PetugasRewardController::class, 'update'])->name('petugas.hadiah.update');
 });

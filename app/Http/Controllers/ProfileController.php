@@ -22,10 +22,10 @@ class ProfileController extends Controller
     public function show(Request $request): View
     {
         $user = $request->user();
+
         return view('warga.profil', [
             'user' => $user,
             'maskedNik' => $this->maskedNik($user),
-            'stats' => config('demo.resident_stats.'.$user->username, ['reports' => 0, 'valid' => 0, 'rejected' => 0, 'done' => 0]),
         ]);
     }
 

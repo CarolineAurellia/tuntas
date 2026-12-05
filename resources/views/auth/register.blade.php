@@ -12,7 +12,7 @@
                     <x-auth-steps :current="1" />
 
                     <h2 class="page-title mb-2" style="font-size: 1.75rem;">Buat akun baru</h2>
-                    <p class="text-secondary mb-4">Isi data sesuai KTP kamu. Semua kolom wajib diisi.</p>
+                    <p class="text-secondary mb-4">Isi sesuai KTP Anda. Semua kolom wajib diisi.</p>
 
                     <form action="{{ route('register.store') }}" method="POST" data-validate>
                         @csrf
@@ -112,7 +112,7 @@
                         <fieldset class="form-section">
                             <legend class="form-group-title">Persetujuan</legend>
                             <div class="form-check mb-2">
-                                <input class="form-check-input" type="checkbox" id="agree_nik" name="agree_nik" value="1" @checked(old('agree_nik')) data-msg="Setujui dulu penggunaan NIK untuk verifikasi akun." required>
+                                <input class="form-check-input" type="checkbox" id="agree_nik" name="agree_nik" value="1" @checked(old('agree_nik')) data-msg="Setujui penggunaan NIK untuk verifikasi akun." required>
                                 <label class="form-check-label" for="agree_nik">Saya setuju NIK saya dipakai untuk verifikasi akun Tuntas</label>
                                 @error('agree_nik')<div class="field-error"><i class="ph-bold ph-warning-circle"></i><span>{{ $message }}</span></div>@enderror
                             </div>
@@ -124,7 +124,7 @@
                         </fieldset>
 
                         <button type="submit" id="registerSubmit" class="btn btn-primary w-100 mt-4" aria-describedby="agreeHint">Lanjut ke verifikasi email<i class="ph-bold ph-arrow-right"></i></button>
-                        <p id="agreeHint" class="text-caption text-secondary text-center mt-2 mb-0 d-none"><i class="ph ph-info"></i> Centang kedua persetujuan di atas supaya tombol bisa dipakai.</p>
+                        <p id="agreeHint" class="text-caption text-secondary text-center mt-2 mb-0 d-none"><i class="ph ph-info"></i> Centang kedua persetujuan di atas terlebih dahulu.</p>
                     </form>
 
                     <p class="text-center text-secondary mt-4 mb-0">Sudah punya akun? <a href="{{ route('login') }}" class="fw-semibold">Masuk di sini</a></p>

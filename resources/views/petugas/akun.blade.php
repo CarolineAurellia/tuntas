@@ -4,8 +4,7 @@
 @php
     $user = auth()->user();
     $unit = config('demo.unit.name');
-    $handled = array_filter(config('demo.unit.reports'), fn (array $r): bool => ($r['handler'] ?? null) === $user->name);
-    $handledCounts = array_count_values(array_column($handled, 'status'));
+    // $handledCounts dari PetugasReportController::account
 @endphp
 
 @section('content')
@@ -31,7 +30,7 @@
         </section>
 
         <section class="dash-card mb-3">
-            <h2 class="dash-title mb-3">Laporan yang kamu tangani</h2>
+            <h2 class="dash-title mb-3">Laporan yang Anda tangani</h2>
             <div class="row g-2">
                 @foreach (['diverifikasi' => 'Perlu kirim bukti', 'tuntas' => 'Selesai', 'ditolak' => 'Ditolak'] as $status => $label)
                     <div class="col-4">
@@ -46,7 +45,7 @@
 
         <section class="dash-card">
             <h2 class="dash-title mb-2">Privasi pelapor</h2>
-            <p class="small text-secondary mb-0">Kamu bisa melihat nama asli pelapor untuk keperluan verifikasi. Publik hanya melihat username dan unitmu, bukan namamu.</p>
+            <p class="small text-secondary mb-0">Anda dapat melihat nama asli pelapor untuk keperluan verifikasi. Publik hanya melihat username dan unit Anda.</p>
         </section>
 
         <form action="{{ route('logout') }}" method="POST" class="mt-3">

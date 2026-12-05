@@ -111,7 +111,7 @@ class RegistrationController extends Controller
             $stored['attempts']++;
             Cache::put($this->otpKey($user), $stored, now()->addMinutes(self::OTP_MINUTES));
 
-            return back()->withErrors(['otp' => 'Kode belum cocok. Cek lagi emailmu.']);
+            return back()->withErrors(['otp' => 'Kode tidak cocok. Periksa kembali email Anda.']);
         }
 
         $user->forceFill(['email_verified_at' => now()])->save();
@@ -122,7 +122,7 @@ class RegistrationController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->route('warga.beranda')->with('status', 'Akunmu sudah aktif. Selamat datang di Tuntas!');
+        return redirect()->route('warga.beranda')->with('status', 'Akun Anda sudah aktif. Selamat datang di Tuntas!');
     }
 
     public function resendOtp(Request $request): RedirectResponse
@@ -139,7 +139,7 @@ class RegistrationController extends Controller
 
         $this->sendOtp($user);
 
-        return back()->with('status', 'Kode baru sudah dikirim ke emailmu.');
+        return back()->with('status', 'Kode baru telah dikirim ke email Anda.');
     }
 
     /**
@@ -154,7 +154,7 @@ class RegistrationController extends Controller
         Cache::put($this->sentKey($user), now()->timestamp, now()->addMinutes(self::OTP_MINUTES));
 
         Mail::raw(
-            "Halo {$user->name},\n\nKode verifikasi Tuntas kamu: {$code}\nBerlaku ".self::OTP_MINUTES." menit. Jangan bagikan kode ini ke siapa pun.\n\nTim Tuntas",
+            "Halo {$user->name},\n\nKode verifikasi Tuntas Anda: {$code}\nBerlaku ".self::OTP_MINUTES." menit. Jangan bagikan kode ini ke siapa pun.\n\nTim Tuntas",
             fn ($message) => $message->to($user->email)->subject('Kode verifikasi Tuntas: '.$code),
         );
 

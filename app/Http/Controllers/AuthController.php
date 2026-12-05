@@ -64,7 +64,7 @@ class AuthController extends Controller
                 $request->session()->put('registration_user_id', $user->id);
 
                 return redirect()->route('register.otp')
-                    ->with('unverified', 'Akunmu belum aktif. Masukkan kode yang kami kirim ke emailmu dulu.');
+                    ->with('unverified', 'Akun Anda belum aktif. Masukkan kode yang telah dikirim ke email Anda.');
             }
 
             // Arahkan ke rute sesuai peran pengguna
@@ -77,7 +77,7 @@ class AuthController extends Controller
         RateLimiter::hit($throttleKey);
 
         return back()->withErrors([
-            'email' => 'Email atau password yang kamu masukkan salah.',
+            'email' => 'Email atau password yang Anda masukkan salah.',
         ])->onlyInput('email');
     }
 

@@ -61,8 +61,8 @@ class RegisterRequest extends FormRequest
             'password.min' => 'Password minimal 8 karakter.',
             'password.regex' => 'Password harus gabungan huruf dan angka.',
             'password.confirmed' => 'Konfirmasi password belum sama.',
-            'agree_nik.accepted' => 'Setujui dulu penggunaan NIK untuk verifikasi akun.',
-            'agree_honest.accepted' => 'Centang persetujuan ini dulu sebelum mendaftar.',
+            'agree_nik.accepted' => 'Setujui penggunaan NIK untuk verifikasi akun.',
+            'agree_honest.accepted' => 'Centang persetujuan ini sebelum mendaftar.',
         ];
     }
 

@@ -5,6 +5,7 @@
     @stack('head')
 </head>
 <body class="has-bottom-nav">
+    @include('partials.splash')
     <div class="d-flex min-vh-100">
         <!-- Sidebar Desktop (Warga) -->
         @include('partials.sidebar-warga')

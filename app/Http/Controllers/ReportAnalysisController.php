@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Rules\RealImage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
@@ -29,7 +30,7 @@ class ReportAnalysisController extends Controller
     public function __invoke(Request $request): JsonResponse
     {
         $request->validate([
-            'photo' => ['required', 'image', 'mimes:jpeg,png,webp', 'max:5120'],
+            'photo' => ['required', 'file', 'extensions:jpg,jpeg,png,webp', 'max:5120', new RealImage],
         ]);
 
         $key = config('services.gemini.key');
@@ -49,7 +50,7 @@ class ReportAnalysisController extends Controller
                     'model' => config('services.gemini.model'),
                     'input' => [
                         ['type' => 'text', 'text' => $this->prompt()],
-                        ['type' => 'image', 'data' => base64_encode($photo->get()), 'mime_type' => $photo->getMimeType()],
+                        ['type' => 'image', 'data' => base64_encode($photo->get()), 'mime_type' => RealImage::mimeOf($photo)],
                     ],
                     'response_format' => [
                         'type' => 'text',

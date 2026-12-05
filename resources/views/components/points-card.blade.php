@@ -33,7 +33,7 @@
                 {{ $nextTier['points'] - $lifetimePoints }} poin lagi menuju <strong class="text-white">{{ $nextTier['title'] }}</strong>
             </div>
         @else
-            <div class="small" style="color: var(--tn-mint);">Kamu sudah di gelar tertinggi.</div>
+            <div class="small" style="color: var(--tn-mint);">Anda sudah mencapai gelar tertinggi.</div>
         @endif
     </div>
 </div>

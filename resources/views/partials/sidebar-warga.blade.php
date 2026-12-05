@@ -5,7 +5,8 @@
     $menu = [
         ['url' => route('warga.beranda'), 'pattern' => 'beranda', 'icon' => 'ph-house', 'label' => 'Beranda'],
         ['url' => '/peta', 'pattern' => 'peta*', 'icon' => 'ph-map-trifold', 'label' => 'Peta'],
-        ['url' => '/laporanku', 'pattern' => 'laporanku*', 'icon' => 'ph-clipboard-text', 'label' => 'Laporanku'],
+        ['url' => '/laporanku', 'pattern' => 'laporanku*', 'icon' => 'ph-clipboard-text', 'label' => 'Laporan Saya'],
+        ['url' => route('warga.dukung'), 'pattern' => 'dukung*', 'icon' => 'ph-hand-heart', 'label' => 'Bantu dukung'],
         ['url' => '/poin', 'pattern' => 'poin*', 'icon' => 'ph-coins', 'label' => 'Poin & Hadiah'],
         ['url' => '/peringkat', 'pattern' => 'peringkat*', 'icon' => 'ph-trophy', 'label' => 'Peringkat'],
         ['url' => route('warga.profil'), 'pattern' => 'profil*', 'icon' => 'ph-user', 'label' => 'Profil'],
@@ -38,10 +39,12 @@
 
     {{-- Khusus relawan --}}
     @if ($isVolunteer)
-        <a href="/saring" class="nav-item-link {{ request()->is('saring*') ? 'active' : '' }}">
-            <i class="{{ request()->is('saring*') ? 'ph-fill' : 'ph' }} ph-funnel"></i>
-            <span>Saring laporan</span>
-            <span class="nav-count">5</span>
+        <a href="{{ route('relawan.nilai') }}" class="nav-item-link {{ request()->is('nilai*') ? 'active' : '' }}">
+            <i class="{{ request()->is('nilai*') ? 'ph-fill' : 'ph' }} ph-funnel"></i>
+            <span>Nilai laporan</span>
+            @if ($volunteerQueueCount > 0)
+                <span class="nav-count">{{ $volunteerQueueCount }}</span>
+            @endif
         </a>
     @endif
 

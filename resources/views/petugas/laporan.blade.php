@@ -8,25 +8,25 @@
             'title' => 'Cek laporan',
             'hint' => 'Validasi atau tolak',
             'icon' => 'ph-clock',
-            'todo' => 'Langkah 1: Periksa foto, patokan, dan lokasi laporan masuk. Tekan Valid jika sesuai, atau Tolak jika tidak valid.',
+            'todo' => 'Langkah 1: Periksa foto, patokan, dan lokasi. Tekan Valid jika sesuai, atau Tolak jika tidak.',
         ],
         'diverifikasi' => [
             'title' => 'Siap diproses',
-            'hint' => 'Klik Mulai proses',
+            'hint' => 'Tekan Mulai proses',
             'icon' => 'ph-shield-check',
-            'todo' => 'Langkah 2: Laporan sudah valid. Tekan Mulai proses saat petugas siap menangani lokasi di lapangan.',
+            'todo' => 'Langkah 2: Laporan sudah valid. Tekan Mulai proses saat berangkat ke lokasi.',
         ],
         'diproses' => [
             'title' => 'Sedang diproses',
             'hint' => 'Wajib bukti untuk selesai',
             'icon' => 'ph-truck',
-            'todo' => 'Langkah 3: Sedang ditangani. Kalau sudah selesai proses, tekan Kirim bukti & selesai dan unggah foto bukti terlebih dahulu.',
+            'todo' => 'Langkah 3: Sedang ditangani. Setelah selesai, tekan Kirim bukti & selesai lalu unggah foto bukti.',
         ],
         'tuntas' => [
             'title' => 'Selesai',
             'hint' => 'Sudah ada bukti',
             'icon' => 'ph-check-circle',
-            'todo' => 'Langkah 4: Laporan yang sudah tuntas ditangani lengkap dengan foto bukti. Tekan Lihat bukti untuk memeriksa.',
+            'todo' => 'Langkah 4: Laporan yang sudah tuntas beserta foto bukti. Tekan Lihat bukti untuk memeriksa.',
         ],
     ];
     $tabs = [
@@ -90,12 +90,6 @@
                     <i class="ph ph-buildings"></i> Wilayah {{ $unit }} · <strong>{{ count($reports) }} laporan</strong>
                 </p>
             </div>
-            <form method="POST" action="{{ route('petugas.laporan.reset') }}">
-                @csrf
-                <button type="submit" class="btn btn-outline-primary btn-sm px-3" style="min-height: 40px;">
-                    <i class="ph ph-arrow-counter-clockwise"></i> Kembalikan data contoh
-                </button>
-            </form>
         </header>
 
         @if (session('status'))
@@ -212,7 +206,7 @@
             <div class="empty-state">
                 <span class="icon-circle mb-3"><i class="ph ph-tray"></i></span>
                 <h2 class="dash-title mb-1">{{ $hasFilter ? 'Tidak ada laporan yang cocok' : 'Tidak ada laporan di tahap ini' }}</h2>
-                <p class="text-secondary mb-3">{{ $hasFilter ? 'Coba ubah kata kunci atau hapus filter.' : 'Semua laporan di tahap ini sudah selesai ditangani.' }}</p>
+                <p class="text-secondary mb-3">{{ $hasFilter ? 'Coba ubah kata kunci atau hapus saringan.' : 'Semua laporan di tahap ini sudah ditangani.' }}</p>
                 <a href="{{ $hasFilter ? route('petugas.laporan', array_filter(['status' => $status === 'menunggu' ? null : $status])) : route('petugas.laporan', ['status' => 'semua']) }}" class="btn btn-outline-primary px-4">{{ $hasFilter ? 'Hapus filter' : 'Lihat semua laporan' }}</a>
             </div>
         @else
@@ -226,9 +220,9 @@
                             @isset($steps[$status])
                                 <span>{{ $steps[$status]['todo'] }}</span>
                             @elseif ($status === 'ditolak')
-                                <span>Laporan yang ditolak tetap tercatat agar pelapor tahu alasannya. Tekan Lihat alasan untuk membuka rincian.</span>
+                                <span>Laporan yang ditolak tetap dicatat agar pelapor mengetahui alasannya. Tekan Lihat alasan untuk rinciannya.</span>
                             @else
-                                <span>Menampilkan seluruh laporan dari semua tahap. Klik baris laporan untuk melihat foto, peta, dan riwayat lengkap.</span>
+                                <span>Seluruh laporan dari semua tahap. Tekan baris laporan untuk melihat foto, peta, dan riwayat.</span>
                             @endisset
                         </div>
                     </div>
@@ -374,7 +368,7 @@
                     <button type="button" class="btn btn-outline-primary" data-bs-dismiss="modal">Batal</button>
                     <button type="submit" id="q_completeSubmit" class="btn btn-primary btn-proof-locked flex-grow-1">
                         <i class="ph-bold ph-lock" id="q_completeIcon"></i>
-                        <span id="q_completeLabel">Lengkapi bukti dulu untuk selesai</span>
+                        <span id="q_completeLabel">Lengkapi bukti terlebih dahulu</span>
                     </button>
                 </div>
             </form>
@@ -411,7 +405,7 @@
                 const ready = hasPhoto && hasType;
                 completeSubmit.classList.toggle('btn-proof-locked', !ready);
                 completeIcon.className = ready ? 'ph-bold ph-check-circle' : 'ph-bold ph-lock';
-                completeLabel.textContent = ready ? 'Kirim bukti & tandai selesai' : 'Lengkapi bukti dulu untuk selesai';
+                completeLabel.textContent = ready ? 'Kirim bukti & tandai selesai' : 'Lengkapi bukti terlebih dahulu';
             }
 
             // Isi nomor laporan ke modal sesuai tombol yang diklik

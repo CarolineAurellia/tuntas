@@ -10,15 +10,7 @@
     $districts = ['Banyumanik', 'Candisari', 'Gajahmungkur', 'Gayamsari', 'Genuk', 'Gunungpati', 'Mijen', 'Ngaliyan', 'Pedurungan', 'Semarang Barat', 'Semarang Selatan', 'Semarang Tengah', 'Semarang Timur', 'Semarang Utara', 'Tembalang', 'Tugu'];
     $district = in_array(request('kecamatan'), $districts, true) ? request('kecamatan') : '';
 
-    // Data contoh (config/demo.php). Pengguna yang login ditambahkan kalau belum ada di daftar.
-    $leaders = config('demo.leaderboard');
-    if ($me && ! in_array($me, array_column($leaders, 'username'), true)) {
-        $leaders[] = ['username' => $me, 'title' => $user->tierTitle(), 'district' => 'Semarang Tengah', 'points' => $user->lifetime_points ?? 0, 'done' => config('demo.new_resident_done')];
-    }
-
-    $ranked = array_values(array_filter($leaders, fn (array $l): bool => $district === '' || $l['district'] === $district));
-    // Urut: laporan tuntas terbanyak, kalau sama dibandingkan poin (PRD bagian 5)
-    usort($ranked, fn (array $a, array $b): int => [$b['done'][$period], $b['points']] <=> [$a['done'][$period], $a['points']]);
+    // $ranked dari ResidentController::peringkat (laporan tuntas, lalu total poin).
 
     $top = array_slice($ranked, 0, 3);
     $rest = array_slice($ranked, 3, 17);
@@ -28,7 +20,7 @@
     $subtitle = match ($period) {
         'bulan' => "Periode {$monthName}. Mulai dari nol setiap tanggal 1, jadi pelapor baru tetap punya peluang.",
         'tahun' => 'Periode tahun '.now()->year.'.',
-        default => 'Hall of Fame sejak Tuntas dibuka. Peringkat teratas mendapat sebutan Legenda Tuntas.',
+        default => 'Peringkat sepanjang masa. Peringkat pertama mendapat gelar Legenda Tuntas.',
     };
     $podiumOrder = array_filter([1 => $top[1] ?? null, 0 => $top[0] ?? null, 2 => $top[2] ?? null]);
 @endphp
@@ -66,19 +58,19 @@
             <div class="empty-state">
                 <span class="icon-circle mb-2"><i class="ph ph-trophy"></i></span>
                 <div class="fw-semibold">Belum ada laporan tuntas di {{ $district }}</div>
-                <div class="small text-secondary mb-3">Jadilah pelapor pertama di kecamatan ini.</div>
+                <div class="small text-secondary mb-3">Belum ada pelapor di kecamatan ini. Jadilah yang pertama!</div>
                 <a href="{{ route('peringkat', array_filter(['periode' => $period === 'bulan' ? null : $period])) }}" class="btn btn-outline-primary px-4">Lihat semua kecamatan</a>
             </div>
         @else
             {{-- ===== Podium 3 besar ===== --}}
             <section class="rank-hero mb-3 mb-lg-4" aria-label="Tiga besar">
-                <div class="rank-hero-podium">
+                <div class="rank-hero-podium" data-rank-board>
                     @foreach ($podiumOrder as $index => $leader)
                         @php $rank = $index + 1; $isMe = $me === $leader['username']; @endphp
                         <div class="hero-col hero-rank-{{ $rank }}">
                             @if ($rank === 1)<i class="ph-fill ph-crown hero-crown" aria-hidden="true"></i>@endif
                             <span class="hero-avatar">{{ substr($leader['username'], 0, 1) }}</span>
-                            <div class="hero-name text-truncate" title="{{ $leader['username'] }}">{{ $leader['username'] }}@if ($isMe) <span class="hero-me">kamu</span>@endif</div>
+                            <div class="hero-name text-truncate" title="{{ $leader['username'] }}">{{ $leader['username'] }}@if ($isMe) <span class="hero-me">Anda</span>@endif</div>
                             <div class="hero-title text-truncate">
                                 @if ($rank === 1 && $period === 'semua')
                                     <i class="ph-fill ph-medal"></i> Legenda Tuntas
@@ -88,7 +80,7 @@
                             </div>
                             <div class="hero-base">
                                 <span class="hero-rank">{{ $rank }}</span>
-                                <span class="hero-score">{{ $leader['done'][$period] }} tuntas</span>
+                                <span class="hero-score">{{ $leader['done'] }} tuntas</span>
                             </div>
                         </div>
                     @endforeach
@@ -109,31 +101,32 @@
                         @if (count($rest) === 0)
                             <p class="small text-secondary p-4 mb-0">Baru {{ count($ranked) }} pelapor di daftar ini.</p>
                         @endif
-                        <ol class="list-unstyled mb-0 row-list" start="4">
+                        @php $leaderTop = max(1, $ranked[0]['done'] ?? 1); @endphp
+                        <ol class="list-unstyled mb-0 row-list" start="4" data-rank-board>
                             @foreach ($rest as $leader)
                                 @php $isMe = $me === $leader['username']; @endphp
-                                <li class="rank-row {{ $isMe ? 'is-me' : '' }}">
+                                <li class="rank-row has-share {{ $isMe ? 'is-me' : '' }}" style="--share: {{ round($leader['done'] / $leaderTop * 100) }}%;">
                                     <span class="rank-pos">{{ $loop->iteration + 3 }}</span>
                                     <span class="avatar">{{ substr($leader['username'], 0, 1) }}</span>
                                     <div class="flex-grow-1 min-w-0">
-                                        <div class="podium-name text-truncate">{{ $leader['username'] }}@if ($isMe) <span class="small fw-normal text-secondary">(kamu)</span>@endif</div>
+                                        <div class="podium-name text-truncate">{{ $leader['username'] }}@if ($isMe) <span class="small fw-normal text-secondary">(Anda)</span>@endif</div>
                                         <div class="text-caption text-secondary text-truncate"><i class="ph-fill ph-medal" style="color: var(--tn-butter-ink);"></i> {{ $leader['title'] }}<span class="d-md-none"> · {{ $leader['district'] }}</span></div>
                                     </div>
                                     <span class="small text-secondary d-none d-md-block text-truncate" style="width: 10rem;">{{ $leader['district'] }}</span>
-                                    <span class="rank-done" style="width: 6.5rem;">{{ $leader['done'][$period] }} <span class="text-caption fw-normal text-secondary">tuntas</span></span>
+                                    <span class="rank-done" style="width: 6.5rem;">{{ $leader['done'] }} <span class="text-caption fw-normal text-secondary">tuntas</span></span>
                                     <span class="small text-secondary text-end d-none d-md-block" style="width: 5rem;">{{ $leader['points'] }}</span>
                                 </li>
                             @endforeach
                         </ol>
                     </section>
-                    <p class="text-caption text-secondary mt-2 mb-0"><i class="ph ph-info"></i> Peringkat diurutkan dari jumlah laporan tuntas {{ strtolower($periods[$period]) }}. Demi privasi, hanya username dan gelar yang ditampilkan.</p>
+                    <p class="text-caption text-secondary mt-2 mb-0"><i class="ph ph-info"></i> Diurutkan berdasarkan laporan tuntas {{ strtolower($periods[$period]) }}. Hanya username dan gelar yang ditampilkan.</p>
                 </div>
 
                 {{-- ===== Posisimu / ajakan daftar ===== --}}
                 <aside class="col-lg-4">
                     @if ($isResident)
                         <div class="leader-panel">
-                            <h2 class="dash-title text-white"><i class="ph-bold ph-user text-accent"></i> Posisimu</h2>
+                            <h2 class="dash-title text-white"><i class="ph-bold ph-user text-accent"></i> Posisi Anda</h2>
                             @if ($myIndex !== false)
                                 <div class="leader-me">
                                     <span class="leader-me-rank">#{{ $myIndex + 1 }}</span>
@@ -141,20 +134,20 @@
                                         <div class="fw-semibold text-truncate">{{ $me }}</div>
                                         <div class="small text-mint">Dari {{ count($ranked) }} pelapor</div>
                                     </div>
-                                    <span class="small text-accent fw-semibold text-nowrap">{{ $ranked[$myIndex]['done'][$period] }} tuntas</span>
+                                    <span class="small text-accent fw-semibold text-nowrap">{{ $ranked[$myIndex]['done'] }} tuntas</span>
                                 </div>
                                 @if ($myIndex === 0)
-                                    <p class="small text-mint mb-0">Kamu di peringkat teratas periode ini. Pertahankan!</p>
+                                    <p class="small text-mint mb-0">Anda berada di peringkat pertama. Pertahankan!</p>
                                 @endif
                             @else
-                                <p class="small text-mint mb-0">Kamu belum punya laporan tuntas di {{ $district ?: 'periode ini' }}.</p>
+                                <p class="small text-mint mb-0">Belum ada laporan Anda yang tuntas di {{ $district ?: 'periode ini' }}.</p>
                             @endif
                             <a href="{{ route('warga.lapor') }}" class="btn btn-accent mt-auto"><i class="ph-bold ph-camera"></i>Lapor sekarang</a>
                         </div>
                     @else
                         <div class="cta-gradient rounded-5 p-4 d-flex flex-column gap-3">
                             <h2 class="dash-title text-white mb-0">Mau masuk peringkat?</h2>
-                            <p class="text-mint small mb-0">Daftar, laporkan sampah di sekitarmu, dan kumpulkan laporan tuntas. Peringkat bulan ini mulai dari nol tiap tanggal 1.</p>
+                            <p class="text-mint small mb-0">Daftar, laporkan sampah di sekitar Anda, dan kumpulkan laporan tuntas. Peringkat bulanan dimulai dari nol setiap tanggal 1.</p>
                             <a href="{{ route('register') }}" class="btn btn-accent">Daftar sekarang</a>
                             <a href="{{ route('login') }}" class="small text-white text-center fw-semibold">Sudah punya akun? Masuk</a>
                         </div>

@@ -9,7 +9,7 @@
             <div class="text-center mb-4">
                 <x-logo size="lg" class="mb-3" />
                 <h1 class="h1 mb-2">Masuk ke Tuntas</h1>
-                <p class="text-secondary mb-0">Masuk untuk melapor sampah dan mengumpulkan Eco Points.</p>
+                <p class="text-secondary mb-0">Masuk untuk melaporkan sampah dan mengumpulkan poin.</p>
             </div>
 
             <!-- Kartu Formulir Login -->
@@ -36,7 +36,7 @@
                                 <span>{{ $errors->first('email') }}</span>
                             </div>
                         @else
-                            <div class="form-text">Gunakan email yang terdaftar saat registrasi</div>
+                            <div class="form-text">Gunakan email yang Anda daftarkan</div>
                         @endif
                     </div>
 
@@ -53,7 +53,7 @@
                                id="password" 
                                name="password" 
                                class="form-control {{ (isset($errors) && $errors->has('password')) ? 'is-invalid' : '' }}" 
-                               placeholder="Masukkan password kamu"
+                               placeholder="Masukkan password Anda"
                                autocomplete="current-password"
                                required>
                         @if(isset($errors) && $errors->has('password'))
@@ -80,7 +80,7 @@
             </div>
 
             <!-- Kotak Akun Demo untuk Juri -->
-            <div class="card p-3 p-md-4 shadow-sm" style="border: 1.5px dashed var(--tn-line-strong); background-color: #FAFCF9;">
+            <div class="card p-3 p-md-4 shadow-sm" style="border: 1.5px dashed var(--tn-line-strong); background-color: var(--tn-page);">
                 <div class="d-flex align-items-center justify-content-between mb-2">
                     <span class="badge-status badge-butter">
                         <i class="ph-bold ph-shield-star"></i>Akun demo untuk juri
@@ -89,7 +89,7 @@
                 </div>
                 
                 <p class="small text-secondary mb-3">
-                    Klik tombol <strong>Pilih</strong> untuk mengisi email dan password secara otomatis:
+                    Tekan tombol <strong>Pilih</strong> untuk mengisi email dan password secara otomatis:
                 </p>
 
                 <!-- Akun 1: warga baru -->

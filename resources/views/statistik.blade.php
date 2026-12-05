@@ -2,11 +2,10 @@
 @extends($isResident ? 'layouts.warga' : 'layouts.guest', ['title' => 'Statistik - Tuntas'])
 
 @php
-    // ===== Data contoh. Nanti dihitung dari tabel reports & report_logs. =====
-    // Per kecamatan: diverifikasi, diproses, tuntas, ditolak, alasan tolak, rincian tuntas, rata-rata hari/jam.
+    // Angka dihitung ResidentController::statistik dari tabel laporan ($districtData, $months, $monthNames, $month).
     $reasonLabels = [
         'duplikat' => 'Duplikat',
-        'bukan_ruang_publik' => 'Bukan di ruang publik',
+        'bukan_publik' => 'Bukan di ruang publik',
         'foto_tidak_jelas' => 'Foto tidak jelas',
         'lokasi_tidak_ditemukan' => 'Lokasi tidak ditemukan',
         'lainnya' => 'Alasan lain',
@@ -17,51 +16,11 @@
         'fasilitas_umum' => 'Sampah berserakan di fasilitas umum',
         'tempat_sampah_rusak' => 'Tempat sampah umum rusak atau kurang',
     ];
-    $districtNames = ['Banyumanik', 'Candisari', 'Gajahmungkur', 'Gayamsari', 'Genuk', 'Gunungpati', 'Mijen', 'Ngaliyan', 'Pedurungan', 'Semarang Barat', 'Semarang Selatan', 'Semarang Tengah', 'Semarang Timur', 'Semarang Utara', 'Tembalang', 'Tugu'];
-
-    $districtData = [];
-    foreach ($districtNames as $name) {
-        $seed = crc32($name);
-        $done = 18 + $seed % 70;
-        $processing = 3 + intdiv($seed, 7) % 14;
-        $verified = 2 + intdiv($seed, 11) % 9;
-        $rejected = 2 + intdiv($seed, 13) % 12;
-        $reasons = ['duplikat' => 0, 'bukan_ruang_publik' => 0, 'foto_tidak_jelas' => 0, 'lokasi_tidak_ditemukan' => 0, 'lainnya' => 0];
-        $keys = array_keys($reasons);
-        for ($i = 0; $i < $rejected; $i++) {
-            $reasons[$keys[($seed + $i * 3) % 5]]++;
-        }
-        $cleanOnArrival = intdiv($done, 7);
-        $categories = [
-            'tumpukan_liar' => intdiv(($done + $processing + $verified) * 4, 10),
-            'saluran_air' => intdiv(($done + $processing + $verified) * 3, 10),
-            'fasilitas_umum' => intdiv(($done + $processing + $verified) * 2, 10),
-        ];
-        $categories['tempat_sampah_rusak'] = $done + $processing + $verified - array_sum($categories);
-        $districtData[$name] = [
-            'verified' => $verified, 'processing' => $processing, 'done' => $done, 'rejected' => $rejected,
-            'reasons' => $reasons, 'by_officer' => $done - $cleanOnArrival, 'clean_on_arrival' => $cleanOnArrival,
-            'categories' => $categories,
-            'avg_days' => 1.4 + ($seed % 25) / 10, 'avg_hours' => 2 + ($seed % 9),
-        ];
-    }
-
-    // Laporan per bulan (seluruh kota): masuk & tuntas
-    $months = [
-        '2026-07' => ['label' => 'Jul', 'in' => 142, 'done' => 98],
-        '2026-08' => ['label' => 'Agu', 'in' => 168, 'done' => 121],
-        '2026-09' => ['label' => 'Sep', 'in' => 189, 'done' => 140],
-        '2026-10' => ['label' => 'Okt', 'in' => 211, 'done' => 166],
-        '2026-11' => ['label' => 'Nov', 'in' => 236, 'done' => 191],
-        '2026-12' => ['label' => 'Des', 'in' => 74, 'done' => 52],
-    ];
-    $monthNames = ['2026-07' => 'Juli 2026', '2026-08' => 'Agustus 2026', '2026-09' => 'September 2026', '2026-10' => 'Oktober 2026', '2026-11' => 'November 2026', '2026-12' => 'Desember 2026 (berjalan)'];
+    $districtNames = array_keys($districtData);
 
     // ===== Filter =====
     $district = array_key_exists(request('kecamatan'), $districtData) ? request('kecamatan') : '';
-    $month = array_key_exists(request('bulan'), $months) ? request('bulan') : '';
-    $monthShare = $month ? $months[$month]['in'] / array_sum(array_column($months, 'in')) : 1;
-    $scale = fn (int $value): int => (int) round($value * $monthShare);
+    $scale = fn (int $value): int => $value; // angka sudah sesuai filter bulan
 
     $selected = $district ? [$district => $districtData[$district]] : $districtData;
     $sum = fn (string $key): int => $scale(array_sum(array_column($selected, $key)));
@@ -72,8 +31,10 @@
     $rejected = $sum('rejected');
     $total = $verified + $processing + $done + $rejected;            // Menunggu dicek tidak dihitung
     $donePercent = ($verified + $processing + $done) > 0 ? round($done / ($verified + $processing + $done) * 100) : 0;
-    $avgDays = round(array_sum(array_column($selected, 'avg_days')) / count($selected), 1);
-    $avgHours = round(array_sum(array_column($selected, 'avg_hours')) / count($selected));
+    $withDays = array_filter(array_column($selected, 'avg_days'));
+    $withHours = array_filter(array_column($selected, 'avg_hours'));
+    $avgDays = $withDays ? round(array_sum($withDays) / count($withDays), 1) : 0;
+    $avgHours = $withHours ? round(array_sum($withHours) / count($withHours)) : 0;
 
     $reasons = [];
     foreach (array_keys($reasonLabels) as $key) {
@@ -88,18 +49,10 @@
     $byOfficer = $sum('by_officer');
     $cleanOnArrival = $sum('clean_on_arrival');
 
-    // Grafik bulanan dibagi dari total yang sama dengan kotak angka, supaya jumlahnya selalu cocok
-    $baseTotal = array_sum(array_map(fn (array $d): int => $d['verified'] + $d['processing'] + $d['done'] + $d['rejected'], $selected));
-    $baseDone = array_sum(array_column($selected, 'done'));
-    $sumIn = array_sum(array_column($months, 'in'));
-    $sumDone = array_sum(array_column($months, 'done'));
-    $chartMonths = array_map(fn (array $m): array => [
-        'label' => $m['label'],
-        'in' => (int) round($m['in'] / $sumIn * $baseTotal),
-        'done' => (int) round($m['done'] / $sumDone * $baseDone),
-    ], $months);
+    // Grafik bulanan: laporan masuk & tuntas per bulan (seluruh kota)
+    $chartMonths = $months;
     $chartMax = max(array_column($chartMonths, 'in')) ?: 1;
-    $chartTop = (int) (ceil($chartMax / 50) * 50) ?: 10;
+    $chartTop = (int) (ceil($chartMax / 10) * 10) ?: 10;
     $maxCategory = max($categories) ?: 1;
     $maxReason = max($reasons) ?: 1;
 
@@ -111,7 +64,7 @@
         <header class="mb-3 mb-lg-4">
             <div class="eyebrow mb-2">Statistik terbuka</div>
             <h1 class="page-title mb-1">Statistik penanganan</h1>
-            <p class="text-secondary mb-0" style="max-width: 44rem;">Semua angka terbuka untuk publik, termasuk laporan yang ditolak beserta alasannya. Laporan yang belum dicek petugas tidak dihitung.</p>
+            <p class="text-secondary mb-0" style="max-width: 44rem;">Data ini terbuka untuk umum, termasuk laporan yang ditolak beserta alasannya. Laporan yang belum diperiksa tidak dihitung.</p>
         </header>
 
         {{-- Filter: satu baris di atas semua grafik --}}
@@ -146,9 +99,9 @@
             @foreach ([
                 ['Total laporan', number_format($total, 0, ',', '.'), 'Sudah dicek petugas', 'ph-clipboard-text'],
                 ['Sudah tuntas', $donePercent.'%', number_format($done, 0, ',', '.').' laporan', 'ph-check-circle'],
-                ['Rata-rata beres', str_replace('.', ',', $avgDays).' hari', 'Dari laporan masuk sampai tuntas', 'ph-timer'],
+                ['Rata-rata penanganan', str_replace('.', ',', $avgDays).' hari', 'Dari laporan masuk hingga tuntas', 'ph-timer'],
                 ['Rata-rata respons', $avgHours.' jam', 'Sampai dicek petugas', 'ph-lightning'],
-                ['Ditolak', number_format($rejected, 0, ',', '.'), 'Alasannya dibuka di bawah', 'ph-x-circle'],
+                ['Ditolak', number_format($rejected, 0, ',', '.'), 'Alasannya tercantum di bawah', 'ph-x-circle'],
             ] as [$label, $value, $hint, $icon])
                 <div class="col-6 {{ $loop->last ? 'col-12' : '' }} col-lg">
                     <div class="stat-tile h-100">
@@ -213,7 +166,7 @@
             <div class="col-lg-4">
                 <section class="dash-card h-100 d-flex flex-column">
                     <h2 class="dash-title mb-1">Cara laporan tuntas</h2>
-                    <p class="small text-secondary mb-3">Dipisah supaya kinerja petugas terbaca jujur.</p>
+                    <p class="small text-secondary mb-3">Dipisahkan agar kinerja petugas terlihat apa adanya.</p>
                     <div class="stat-number mb-1">{{ number_format($done, 0, ',', '.') }} <span class="small fw-normal text-secondary">tuntas</span></div>
                     @php $officerPct = $done > 0 ? round($byOfficer / $done * 100) : 0; @endphp
                     <div class="split-bar mb-3" role="img" aria-label="{{ $byOfficer }} ditangani petugas, {{ $cleanOnArrival }} sudah bersih saat dicek">
@@ -224,7 +177,7 @@
                         <li class="d-flex align-items-center gap-2"><i class="legend-swatch is-done"></i><span class="flex-grow-1">Ditangani petugas</span><strong>{{ number_format($byOfficer, 0, ',', '.') }}</strong></li>
                         <li class="d-flex align-items-center gap-2"><i class="legend-swatch is-in"></i><span class="flex-grow-1">Sudah bersih saat dicek</span><strong>{{ number_format($cleanOnArrival, 0, ',', '.') }}</strong></li>
                     </ul>
-                    <p class="text-caption text-secondary mt-auto pt-3 mb-0">"Sudah bersih saat dicek" artinya lokasi sudah bersih ketika petugas datang, misalnya dibersihkan warga. Foto kondisinya tetap wajib.</p>
+                    <p class="text-caption text-secondary mt-auto pt-3 mb-0">"Sudah bersih saat dicek" berarti lokasi sudah bersih ketika petugas tiba. Foto tetap wajib dilampirkan.</p>
                 </section>
             </div>
         </div>
@@ -260,7 +213,7 @@
                             </div>
                         @endforeach
                     </div>
-                    <p class="text-caption text-secondary mt-3 mb-0">Isi laporan yang ditolak hanya bisa dilihat pelapor dan petugas. Publik melihat jumlah dan alasannya.</p>
+                    <p class="text-caption text-secondary mt-3 mb-0">Isi laporan yang ditolak hanya dapat dilihat oleh pelapor dan petugas.</p>
                 </section>
             </div>
         </div>
@@ -269,7 +222,7 @@
         <section class="dash-card p-0 overflow-hidden">
             <div class="p-3 p-lg-4 pb-lg-3">
                 <h2 class="dash-title mb-1">Per kecamatan</h2>
-                <p class="small text-secondary mb-0">{{ $month ? $monthNames[$month] : '6 bulan terakhir' }}. Persentase tuntas tidak menghitung laporan yang ditolak.</p>
+                <p class="small text-secondary mb-0">{{ $month ? $monthNames[$month] : '6 bulan terakhir' }}. Laporan yang ditolak tidak ikut dihitung.</p>
             </div>
             <div class="table-responsive d-none d-md-block">
                 <table class="table align-middle mb-0 small stat-table">
@@ -300,7 +253,7 @@
                                     </div>
                                 </td>
                                 <td class="text-end">{{ $scale($d['rejected']) }}</td>
-                                <td class="text-secondary">{{ $reasonLabels[$topReason] }}</td>
+                                <td class="text-secondary">{{ $d['rejected'] > 0 ? $reasonLabels[$topReason] : '-' }}</td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -320,7 +273,7 @@
                             <div class="hbar-track flex-grow-1"><span class="hbar-fill" style="width: {{ $rowPct }}%;"></span></div>
                             <span class="small fw-semibold">{{ $rowPct }}% tuntas</span>
                         </div>
-                        <div class="text-caption text-secondary">{{ $scale($d['rejected']) }} ditolak · terbanyak: {{ strtolower($reasonLabels[$topReason]) }}</div>
+                        <div class="text-caption text-secondary">{{ $scale($d['rejected']) }} ditolak{{ $d['rejected'] > 0 ? ' · terbanyak: '.strtolower($reasonLabels[$topReason]) : '' }}</div>
                     </li>
                 @endforeach
             </ul>

@@ -21,14 +21,15 @@ afterEach(function () {
     }
 });
 
-test('warga melihat profil dengan nik tersamar dan ringkasan laporan', function () {
+test('warga melihat profil dengan nik tersamar tanpa deretan angka', function () {
     $this->actingAs($this->siti)->get('/profil')
         ->assertOk()
         ->assertSee('@sitirahma')
         ->assertSee('Penjaga Lingkungan')
         ->assertSee('3374••••••••0002')
         ->assertDontSee('3374026104920002')
-        ->assertSee('Sudah dibersihkan')
+        ->assertDontSee('Sudah dibersihkan')
+        ->assertDontSee('Poin kamu')
         ->assertSee('Tambah foto')
         ->assertDontSee('Akurasi');
 });

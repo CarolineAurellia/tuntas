@@ -5,8 +5,9 @@
     @stack('head')
 </head>
 <body class="d-flex flex-column min-vh-100">
+    @include('partials.splash')
     {{-- Navbar pengunjung: hijau tua --}}
-    <nav class="navbar navbar-expand-lg navbar-brand-dark sticky-top" style="z-index: 1040;">
+    <nav class="navbar navbar-expand-lg navbar-brand-dark" style="z-index: 1040;">
         <div class="container py-2">
             <x-logo href="/" :on-primary="true" class="navbar-brand" />
 
@@ -42,21 +43,21 @@
     </main>
 
     {{-- Footer --}}
-    <footer class="border-top bg-white">
-        <div class="container py-5">
-            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-4 mb-4">
-                <div style="max-width: 28rem;">
+    <footer class="site-footer border-top bg-white">
+        <div class="container">
+            <div class="site-footer-top">
+                <div class="site-footer-brand">
                     <x-logo class="mb-2" />
-                    <p class="text-secondary mb-0">Teman lapor sampah ruang publik warga Kota Semarang. Cepat, terbuka, dan bareng-bareng.</p>
+                    <p class="text-secondary mb-0">Layanan pelaporan sampah di ruang publik Kota Semarang.</p>
                 </div>
-                <nav aria-label="Tautan footer" class="d-flex flex-wrap gap-4">
+                <nav aria-label="Tautan footer" class="site-footer-links">
                     <a href="/#cara-kerja" class="fw-semibold text-decoration-none">Cara kerja</a>
                     <a href="/#peta" class="fw-semibold text-decoration-none">Peta laporan</a>
                     <a href="/statistik" class="fw-semibold text-decoration-none">Statistik</a>
                     <a href="/peringkat" class="fw-semibold text-decoration-none">Peringkat</a>
                 </nav>
             </div>
-            <div class="border-top pt-3 text-caption text-secondary">© {{ date('Y') }} Tuntas. Untuk ruang publik Semarang yang lebih bersih.</div>
+            <div class="site-footer-bottom text-caption text-secondary">© {{ date('Y') }} Tuntas. Untuk ruang publik Semarang yang lebih bersih.</div>
         </div>
     </footer>
 
