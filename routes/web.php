@@ -98,6 +98,7 @@ Route::middleware(['auth', 'role:petugas'])->group(function () {
     Route::get('/petugas/laporan', [PetugasReportController::class, 'index'])->name('petugas.laporan');
     Route::post('/petugas/laporan/reset', [PetugasReportController::class, 'reset'])->name('petugas.laporan.reset');
     Route::get('/petugas/laporan/{code}', [PetugasReportController::class, 'show'])->name('petugas.laporan.show');
+    Route::get('/petugas/laporan/{code}/bukti', [PetugasReportController::class, 'proofPhoto'])->name('petugas.laporan.proof');
     Route::post('/petugas/laporan/{code}/status', [PetugasReportController::class, 'update'])->name('petugas.laporan.update');
 
     Route::get('/petugas/akun', function () {

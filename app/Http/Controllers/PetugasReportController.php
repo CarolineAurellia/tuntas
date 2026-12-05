@@ -6,15 +6,20 @@ use App\Http\Requests\UpdateReportStatusRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * Halaman petugas: Ringkasan, Daftar laporan, Detail & verifikasi (PRD bagian 11, halaman 15-17).
  *
- * Tabel laporan belum ada, jadi data diambil dari config/demo.php. Perubahan status yang dilakukan
- * petugas disimpan di session supaya alur demo (Valid → Mulai proses → Tuntas) bisa dicoba juri
- * tanpa mengubah data contoh. Nanti bagian ini diganti dengan model Report + audit trail.
+ * Alur kerja petugas:
+ * 1. Menunggu dicek (menunggu) → Valid (jadi Diverifikasi) atau Tolak (wajib alasan)
+ * 2. Siap diproses (diverifikasi) → Mulai proses (jadi Diproses)
+ * 3. Sedang diproses (diproses) → Wajib unggah foto bukti + keterangan baru bisa Tuntas (Selesai)
+ *
+ * Perubahan status disimpan di session agar alur demo bisa dicoba juri sebelum tabel reports dibuat.
  */
 class PetugasReportController extends Controller
 {
@@ -75,8 +80,13 @@ class PetugasReportController extends Controller
         $report = $reports[$code];
         $action = $request->validated('action');
 
-        // Alur petugas 3 langkah: 1. cek (Valid/Tolak) → 2. tangani & kirim bukti → 3. selesai
-        $allowedFrom = ['verify' => ['menunggu'], 'reject' => ['menunggu'], 'complete' => ['diverifikasi']];
+        // Alur petugas: 1. cek (Valid/Tolak) → 2. mulai proses → 3. selesai proses wajib kirim bukti
+        $allowedFrom = [
+            'verify' => ['menunggu'],
+            'reject' => ['menunggu'],
+            'process' => ['diverifikasi'],
+            'complete' => ['diproses'],
+        ];
         if (! in_array($report['status'], $allowedFrom[$action], true)) {
             throw ValidationException::withMessages(['action' => 'Status laporan sudah berubah. Muat ulang halaman ini.']);
         }
@@ -85,25 +95,71 @@ class PetugasReportController extends Controller
         $override = ['handler' => $report['handler'] ?? $officer, 'history' => $report['session_history']];
 
         [$status, $note, $message] = match ($action) {
-            'verify' => ['diverifikasi', 'Laporan valid.', 'Laporan valid, pelapor mendapat +10 poin. Langkah berikutnya: tangani lalu kirim bukti.'],
+            'verify' => ['diverifikasi', 'Laporan valid.', 'Laporan diverifikasi, pelapor mendapat +10 poin. Tekan Mulai proses saat petugas menuju lokasi.'],
             'reject' => $this->reject($request, $report, $reports, $override),
-            'complete' => $this->complete($request, $override),
+            'process' => $this->startProcess($officer, $override),
+            'complete' => $this->complete($request, $code, $override),
         };
 
         $override['status'] = $status;
-        if ($action === 'complete') {
+        if (in_array($action, ['process', 'complete'], true)) {
             $override['handler'] = $officer;
         }
-        $override['history'][] = ['status' => $status, 'time' => now()->toDateTimeString(), 'unit' => 'Petugas '.config('demo.unit.name'), 'officer' => $officer, 'note' => $note];
+        $override['history'][] = [
+            'status' => $status,
+            'time' => now()->toDateTimeString(),
+            'unit' => 'Petugas '.config('demo.unit.name'),
+            'officer' => $officer,
+            'note' => $note,
+        ];
 
         $request->session()->put(self::SESSION_KEY.'.'.$code, $override);
 
-        // Aksi cepat dari Daftar laporan kembali ke daftar (filter tetap), selain itu ke detail
+        // Dari Ringkasan: tetap di Ringkasan dengan laporan yang sama tetap terpilih agar bisa langsung lanjut
+        if ($request->input('from') === 'ringkasan') {
+            return redirect()->route('petugas.ringkasan')->with([
+                'status' => $code.': '.$message,
+                'selected_code' => $code,
+            ]);
+        }
+
+        // Dari Daftar laporan:
+        // - Tolak tetap di tab saat ini (tidak usah lanjut ke tahap 2)
+        // - Valid / Mulai proses / Kirim bukti langsung geser ke tahap berikutnya
         if ($request->input('from') === 'list') {
-            return redirect()->back()->with('status', $code.': '.$message);
+            if ($action === 'reject') {
+                return redirect()->back()->with('status', $code.': '.$message);
+            }
+
+            $prevQuery = [];
+            $queryString = parse_url(url()->previous(), PHP_URL_QUERY);
+            if (is_string($queryString)) {
+                parse_str($queryString, $prevQuery);
+            }
+            $prevQuery['status'] = $status;
+
+            return redirect()->route('petugas.laporan', $prevQuery)->with('status', $code.': '.$message);
         }
 
         return redirect()->route('petugas.laporan.show', $code)->with('status', $message);
+    }
+
+    /** Tampilkan foto bukti penyelesaian yang diunggah petugas pada sesi demo. */
+    public function proofPhoto(Request $request, string $code): BinaryFileResponse
+    {
+        $reports = $this->reports($request);
+        abort_unless(isset($reports[$code]), 404);
+
+        $filename = $reports[$code]['completion']['proof_file'] ?? null;
+        $path = $filename ? self::proofDirectory().'/'.basename($filename) : null;
+        abort_unless($path && is_file($path), 404);
+
+        $mime = array_search(pathinfo($path, PATHINFO_EXTENSION), UpdateReportStatusRequest::ALLOWED_PROOF_TYPES, true) ?: 'image/jpeg';
+
+        return response()->file($path, [
+            'Content-Type' => $mime,
+            'Cache-Control' => 'private, max-age=3600',
+        ]);
     }
 
     /** Mengembalikan semua laporan ke data contoh awal. */
@@ -112,6 +168,27 @@ class PetugasReportController extends Controller
         $request->session()->forget(self::SESSION_KEY);
 
         return redirect()->route('petugas.laporan')->with('status', 'Data contoh dikembalikan seperti semula.');
+    }
+
+    /** Folder penyimpanan foto bukti petugas sementara di luar public. */
+    public static function proofDirectory(): string
+    {
+        return storage_path('app/private/proofs');
+    }
+
+    /**
+     * @param  array<string, mixed>  $override
+     * @return array{0: string, 1: string, 2: string}
+     */
+    private function startProcess(string $officer, array &$override): array
+    {
+        $override['handler'] = $officer;
+
+        return [
+            'diproses',
+            'Petugas sedang menuju dan menangani lokasi.',
+            'Status diubah ke Diproses. Setelah selesai menangani, unggah foto bukti untuk menandai Tuntas.',
+        ];
     }
 
     /**
@@ -152,13 +229,26 @@ class PetugasReportController extends Controller
      * @param  array<string, mixed>  $override
      * @return array{0: string, 1: string, 2: string}
      */
-    private function complete(UpdateReportStatusRequest $request, array &$override): array
+    private function complete(UpdateReportStatusRequest $request, string $code, array &$override): array
     {
-        // Foto bukti sudah divalidasi; penyimpanan file dibuat bersama tabel laporan
         $type = $request->validated('completion_type');
-        $override['completion'] = ['type' => $type, 'note' => $request->validated('note')];
+        $proofFile = $request->file('proof');
+        $ext = UpdateReportStatusRequest::ALLOWED_PROOF_TYPES[$request->proofMime() ?? 'image/jpeg'] ?? 'jpg';
+        $filename = $code.'-'.Str::random(8).'.'.$ext;
 
-        return ['tuntas', trim(self::COMPLETION_TYPES[$type].'. '.$request->validated('note')), 'Bukti terkirim, laporan selesai. Pelapor mendapat +5 poin.'];
+        $dir = self::proofDirectory();
+        if (! is_dir($dir)) {
+            mkdir($dir, 0755, true);
+        }
+        $proofFile->move($dir, $filename);
+
+        $override['completion'] = [
+            'type' => $type,
+            'note' => $request->validated('note'),
+            'proof_file' => $filename,
+        ];
+
+        return ['tuntas', trim(self::COMPLETION_TYPES[$type].'. '.$request->validated('note')), 'Bukti terkirim, laporan selesai! Pelapor mendapat +5 poin.'];
     }
 
     /**
@@ -176,10 +266,6 @@ class PetugasReportController extends Controller
             $base = $this->baseHistory($report);
 
             $report = array_merge($report, array_diff_key($override, ['history' => true]));
-            // Petugas memakai satu tahap "Diverifikasi" (tangani & kirim bukti); Diproses lama ikut digabung
-            if ($report['status'] === 'diproses') {
-                $report['status'] = 'diverifikasi';
-            }
             $report['session_history'] = $override['history'] ?? [];
             $report['history'] = array_merge($base, $report['session_history']);
             $report['reported_label'] = Carbon::parse($report['reported_at'])->locale('id')->translatedFormat('j M, H.i');
@@ -213,6 +299,7 @@ class PetugasReportController extends Controller
 
         $steps = [
             'diverifikasi' => [2, 'Laporan valid.'],
+            'diproses' => [4, 'Petugas sedang menangani lokasi.'],
             'tuntas' => [24, isset($report['completion']) ? self::COMPLETION_TYPES[$report['completion']['type']].'. '.$report['completion']['note'] : ''],
         ];
         $order = array_keys($steps);
