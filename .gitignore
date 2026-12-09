@@ -28,3 +28,7 @@ Thumbs.db
 
 /.claude/settings.local.json
 /.claude/
+/CLAUDE.md
+/AGENTS.md
+/boost.json
+/.mcp.json
