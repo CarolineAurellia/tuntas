@@ -1,0 +1,18 @@
+---
+# Dijalankan oleh tombol "Deploy HEAD Commit" di cPanel Git Version Control (hosting tuntas.net).
+# index.php dan .htaccess di public_html sengaja tidak disalin karena sudah disesuaikan untuk hosting.
+deployment:
+  tasks:
+    - export APP=/home/tuntasne/tuntas
+    - export WEB=/home/tuntasne/public_html
+    - export PHP=/opt/alt/php85/usr/bin/php
+    - export COMPOSER_HOME=/home/tuntasne/.composer
+    - cd $APP && $PHP /home/tuntasne/composer.phar install --no-dev --optimize-autoloader --no-scripts --no-interaction
+    - cd $APP && $PHP artisan package:discover
+    - cd $APP && $PHP artisan migrate --force
+    - cd $APP && $PHP artisan view:clear
+    - /bin/mkdir -p $WEB/css $WEB/js $WEB/images
+    - /bin/cp -a $APP/public/css/. $WEB/css/
+    - /bin/cp -a $APP/public/js/. $WEB/js/
+    - /bin/cp -a $APP/public/images/. $WEB/images/
+    - /bin/cp -a $APP/public/favicon.ico $APP/public/robots.txt $WEB/
