@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use App\Models\VolunteerApplication;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,17 +21,31 @@ class PetugasVolunteerController extends Controller
         'menunggu' => 'Perlu dicek',
         'disetujui' => 'Disetujui',
         'ditolak' => 'Ditolak',
+        'aktif' => 'Relawan aktif',
     ];
 
     public function index(Request $request): View
     {
         $tab = array_key_exists($request->query('status'), self::TABS) ? $request->query('status') : 'menunggu';
 
+        $volunteers = User::query()
+            ->where(fn ($query) => $query->where('role', 'relawan')->orWhere('is_volunteer', true))
+            ->withCount([
+                'volunteerReviews as reviews_total',
+                'volunteerReviews as reviews_settled' => fn ($query) => $query->whereNotNull('agreed_by_officer'),
+                'volunteerReviews as reviews_agreed' => fn ($query) => $query->where('agreed_by_officer', true),
+                'volunteerReviews as reviews_waiting' => fn ($query) => $query->whereNull('agreed_by_officer')->whereHas('report', fn ($report) => $report->where('status', 'menunggu')),
+            ])
+            ->orderByDesc('reviews_total')
+            ->get();
+
         return view('petugas.relawan', [
             'tabs' => self::TABS,
             'tab' => $tab,
-            'counts' => VolunteerApplication::query()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status'),
-            'applications' => VolunteerApplication::query()
+            'counts' => VolunteerApplication::query()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status')
+                ->put('aktif', $volunteers->count()),
+            'volunteers' => $volunteers,
+            'applications' => $tab === 'aktif' ? collect() : VolunteerApplication::query()
                 ->with('user:id,name,username')
                 ->where('status', $tab)
                 ->when($tab === 'menunggu', fn ($query) => $query->oldest(), fn ($query) => $query->latest('reviewed_at'))

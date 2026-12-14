@@ -2,6 +2,7 @@
 
 use App\Models\Report;
 use App\Models\User;
+use App\Models\VolunteerReview;
 use Database\Seeders\DemoAccountsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
@@ -91,4 +92,108 @@ test('laporan yang sudah dinilai tidak bisa dibuka lagi dari halaman nilai', fun
     $this->actingAs($this->dewi)->post("/nilai/{$report->code}", ['verdict' => 'layak']);
 
     $this->get(route('relawan.nilai.show', $report->code))->assertRedirect(route('relawan.nilai'));
+});
+
+test('riwayat penilaian menampilkan hasil sesuai, tidak sesuai, dan menunggu petugas', function () {
+    $agreed = Report::factory()->verified()->for($this->budi)->create();
+    $missed = Report::factory()->rejected()->for($this->budi)->create();
+    $waiting = Report::factory()->for($this->budi)->create();
+
+    VolunteerReview::factory()->for($agreed)->for($this->dewi)->create(['verdict' => 'layak', 'agreed_by_officer' => true]);
+    VolunteerReview::factory()->for($missed)->for($this->dewi)->create(['verdict' => 'layak', 'agreed_by_officer' => false]);
+    VolunteerReview::factory()->for($waiting)->for($this->dewi)->create(['verdict' => 'layak']);
+
+    $this->actingAs($this->dewi)->get(route('relawan.nilai.riwayat'))
+        ->assertOk()
+        ->assertSee([$agreed->code, $missed->code, $waiting->code])
+        ->assertSee('Sesuai keputusan petugas')
+        ->assertSee('Tidak sesuai keputusan petugas')
+        ->assertSee('Menunggu keputusan petugas');
+
+    $this->get(route('relawan.nilai.riwayat', ['hasil' => 'tidak_sesuai']))
+        ->assertOk()
+        ->assertSee($missed->code)
+        ->assertDontSee($agreed->code)
+        ->assertDontSee($waiting->code);
+
+    $this->get(route('relawan.nilai.riwayat', ['hasil' => 'menunggu']))
+        ->assertSee($waiting->code)
+        ->assertDontSee($missed->code);
+});
+
+test('angka ringkas di halaman nilai menuju riwayat penilaian', function () {
+    $this->actingAs($this->dewi)->get('/nilai')
+        ->assertOk()
+        ->assertSee(route('relawan.nilai.riwayat'));
+});
+
+test('warga biasa tidak bisa membuka riwayat penilaian', function () {
+    $this->actingAs($this->budi)->get(route('relawan.nilai.riwayat'))->assertRedirect();
+});
+
+test('petugas melihat relawan aktif beserta akurasi dari penilaian yang sudah diputuskan', function () {
+    VolunteerReview::factory()->for(Report::factory()->verified()->for($this->budi))->for($this->dewi)->create(['agreed_by_officer' => true]);
+    VolunteerReview::factory()->for(Report::factory()->rejected()->for($this->budi))->for($this->dewi)->create(['agreed_by_officer' => false]);
+    VolunteerReview::factory()->for(Report::factory()->for($this->budi))->for($this->dewi)->create();
+    $deleted = Report::factory()->for($this->budi)->create();
+    VolunteerReview::factory()->for($deleted)->for($this->dewi)->create();
+    $deleted->delete();
+
+    $this->actingAs($this->petugas)->get(route('petugas.relawan', ['status' => 'aktif']))
+        ->assertOk()
+        ->assertSee($this->dewi->name)
+        ->assertSee('4 dinilai · 2 sudah diputuskan · 1 menunggu')
+        ->assertSee('50%')
+        ->assertSee('1 dari 2 sesuai');
+});
+
+test('penilaian untuk laporan yang dihapus pelapor tidak masuk menunggu petugas', function () {
+    $deleted = Report::factory()->for($this->budi)->create();
+    VolunteerReview::factory()->for($deleted)->for($this->dewi)->create();
+    $deleted->delete();
+
+    $this->actingAs($this->dewi)->get(route('relawan.nilai.riwayat'))
+        ->assertOk()
+        ->assertSee('Laporan dihapus pelapor, tidak dihitung');
+
+    $this->get(route('relawan.nilai.riwayat', ['hasil' => 'menunggu']))
+        ->assertSee('Belum ada penilaian di sini');
+});
+
+test('relawan membatalkan penilaian yang belum diputuskan lalu laporan kembali ke antreannya', function () {
+    $report = Report::factory()->for($this->budi)->create();
+    $this->actingAs($this->dewi)->post("/nilai/{$report->code}", ['verdict' => 'layak']);
+
+    $this->get(route('relawan.nilai.riwayat'))->assertSee('Batalkan penilaian');
+
+    $this->delete(route('relawan.nilai.destroy', $report->code))
+        ->assertRedirect(route('relawan.nilai.riwayat'))
+        ->assertSessionHas('status');
+
+    expect($report->volunteerReviews()->count())->toBe(0)
+        ->and(Report::volunteerQueueFor($this->dewi)->pluck('id'))->toContain($report->id);
+});
+
+test('penilaian yang sudah diputuskan petugas tidak bisa dibatalkan', function () {
+    $report = Report::factory()->for($this->budi)->create(['district' => config('demo.unit.district')]);
+    $this->actingAs($this->dewi)->post("/nilai/{$report->code}", ['verdict' => 'layak']);
+    $this->actingAs($this->petugas)->post("/petugas/laporan/{$report->code}/status", ['action' => 'verify']);
+
+    $this->actingAs($this->dewi)->get(route('relawan.nilai.riwayat'))->assertDontSee('Batalkan penilaian');
+
+    $this->delete(route('relawan.nilai.destroy', $report->code))
+        ->assertRedirect(route('relawan.nilai.riwayat'))
+        ->assertSessionHas('error');
+
+    expect($report->volunteerReviews()->sole()->agreed_by_officer)->toBeTrue();
+});
+
+test('relawan tidak bisa membatalkan penilaian relawan lain', function () {
+    $report = Report::factory()->for($this->budi)->create();
+    VolunteerReview::factory()->for($report)->create();
+
+    $this->actingAs($this->dewi)->delete(route('relawan.nilai.destroy', $report->code))
+        ->assertSessionHas('error');
+
+    expect($report->volunteerReviews()->count())->toBe(1);
 });

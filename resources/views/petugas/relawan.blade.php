@@ -22,7 +22,38 @@
             @endforeach
         </nav>
 
-        @if ($applications->isEmpty())
+        @if ($tab === 'aktif')
+            <p class="small text-secondary mb-3">Akurasi dihitung dari penilaian yang sudah Anda putuskan. Penilaian yang masih menunggu belum dihitung.</p>
+            @if ($volunteers->isEmpty())
+                <div class="empty-state">
+                    <span class="icon-circle mb-3"><i class="ph ph-users-three"></i></span>
+                    <h2 class="dash-title mb-1">Belum ada relawan aktif</h2>
+                    <p class="text-secondary mb-0">Relawan muncul di sini setelah pengajuannya disetujui.</p>
+                </div>
+            @else
+                <div class="d-flex flex-column gap-2">
+                    @foreach ($volunteers as $volunteer)
+                        <div class="volunteer-row">
+                            <x-user-avatar :user="$volunteer" class="avatar" />
+                            <div class="flex-grow-1 min-w-0">
+                                <div class="fw-bold text-truncate" style="color: var(--tn-ink);">{{ $volunteer->name }} <span class="fw-normal text-secondary">· {{ $volunteer->username }}</span></div>
+                                <div class="small text-secondary">
+                                    {{ $volunteer->reviews_total }} dinilai · {{ $volunteer->reviews_settled }} sudah diputuskan · {{ $volunteer->reviews_waiting }} menunggu
+                                </div>
+                            </div>
+                            <div class="text-end text-nowrap">
+                                @if ($volunteer->reviews_settled > 0)
+                                    <div class="fw-bold" style="color: var(--tn-primary);">{{ number_format($volunteer->reviews_agreed / $volunteer->reviews_settled * 100, 0) }}%</div>
+                                    <div class="text-caption text-secondary">{{ $volunteer->reviews_agreed }} dari {{ $volunteer->reviews_settled }} sesuai</div>
+                                @else
+                                    <div class="text-caption text-secondary">Belum ada akurasi</div>
+                                @endif
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+        @elseif ($applications->isEmpty())
             <div class="empty-state">
                 <span class="icon-circle mb-3"><i class="ph ph-identification-card"></i></span>
                 <h2 class="dash-title mb-1">Tidak ada pengajuan di sini</h2>

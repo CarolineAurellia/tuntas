@@ -548,6 +548,14 @@ p, .small { text-wrap: pretty; }
 .greet-band { background: var(--tn-mint); border: 1px solid rgba(6, 78, 68, .12); border-radius: 1.25rem; padding: 1rem 1.25rem; }
 .greet-avatar { width: 3.25rem; height: 3.25rem; border-radius: 50%; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; background: var(--tn-primary); color: var(--tn-accent); font-family: "Gabarito", system-ui, sans-serif; font-weight: 700; font-size: 1.125rem; text-transform: uppercase; }
 .chip-white { display: inline-flex; align-items: center; gap: .25rem; padding: .125rem .625rem; border-radius: 50rem; background: #FFFFFF; color: var(--tn-primary); font-size: .75rem; font-weight: 600; }
+.chip-link { text-decoration: none; border: 1px solid transparent; }
+.chip-link:hover { border-color: var(--tn-primary); color: var(--tn-primary); }
+.history-card { display: flex; gap: 1rem; align-items: flex-start; }
+.history-thumb { flex-shrink: 0; width: 4.5rem; height: 4.5rem; border-radius: .875rem; background: var(--tn-page) center / cover no-repeat; display: inline-flex; align-items: center; justify-content: center; color: var(--tn-ink-secondary); font-size: 1.5rem; }
+.history-verdicts { display: grid; grid-template-columns: auto 1fr; gap: .25rem .75rem; padding: .625rem .75rem; border-radius: .75rem; background: var(--tn-page); }
+.history-verdicts dt { font-weight: 400; color: var(--tn-ink-secondary); }
+.history-verdicts dd { margin: 0; font-weight: 600; color: var(--tn-ink); }
+@media (max-width: 575.98px) { .history-thumb { width: 3.5rem; height: 3.5rem; } .history-verdicts { grid-template-columns: 1fr; gap: 0; } .history-verdicts dd + dt { margin-top: .375rem; } }
 
 /* Kartu poin hijau */
 .points-panel { background: linear-gradient(140deg, var(--tn-primary-active) 0%, var(--tn-primary) 100%); color: #FFFFFF; border-radius: 1.25rem; padding: 1.25rem; }

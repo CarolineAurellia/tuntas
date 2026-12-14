@@ -238,3 +238,13 @@ test('tolak dari ringkasan langsung membuka pilihan alasan', function () {
         ->assertOk()
         ->assertSee('id="verifyForm" class="d-none"', false);
 });
+
+test('data demo memberi relawan riwayat penilaian dan akurasi yang dihitung dari riwayat itu', function () {
+    $dewi = User::where('username', 'dewi_relawan')->first();
+    $settled = $dewi->volunteerReviews()->whereNotNull('agreed_by_officer');
+    $total = (clone $settled)->count();
+    $agreed = (clone $settled)->where('agreed_by_officer', true)->count();
+
+    expect($total)->toBeGreaterThan(0)
+        ->and((float) $dewi->volunteer_accuracy)->toBe(round($agreed / $total * 100, 2));
+});

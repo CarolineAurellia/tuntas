@@ -95,7 +95,8 @@ class DemoAccountsSeeder extends Seeder
                 'tier' => 4,
                 'verification_level' => 'lanjutan',
                 'is_volunteer' => true,
-                'volunteer_accuracy' => 96.50,
+                // Akurasi dihitung DemoReportsSeeder dari riwayat penilaian, bukan angka tetap
+                'volunteer_accuracy' => null,
             ]
         );
 

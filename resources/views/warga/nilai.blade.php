@@ -11,10 +11,11 @@
             </div>
             <div class="d-flex flex-wrap gap-2">
                 <span class="chip-white bg-mint">{{ $remaining }} menunggu</span>
-                <span class="chip-white bg-mint">{{ $reviewedToday }} dinilai hari ini</span>
+                <a href="{{ route('relawan.nilai.riwayat') }}" class="chip-white bg-mint chip-link">{{ $reviewedToday }} dinilai hari ini<i class="ph-bold ph-caret-right"></i></a>
                 @if ($accuracy !== null)
-                    <span class="chip-white bg-mint">Akurasi {{ number_format((float) $accuracy, 0) }}%</span>
+                    <a href="{{ route('relawan.nilai.riwayat') }}" class="chip-white bg-mint chip-link">Akurasi {{ number_format((float) $accuracy, 0) }}%<i class="ph-bold ph-caret-right"></i></a>
                 @endif
+                <a href="{{ route('relawan.nilai.riwayat') }}" class="chip-white chip-link">Riwayat penilaian<i class="ph-bold ph-caret-right"></i></a>
             </div>
         </header>
 

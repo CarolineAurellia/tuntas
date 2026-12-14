@@ -116,7 +116,7 @@
                 <span class="icon-circle"><i class="ph ph-funnel"></i></span>
                 <div class="flex-grow-1">
                     <div class="fw-bold" style="color: var(--tn-ink);">{{ $volunteerQueueCount > 0 ? $volunteerQueueCount.' laporan menunggu penilaian Anda' : 'Belum ada laporan yang perlu dinilai' }}</div>
-                    <div class="small text-secondary">Akurasi Anda {{ number_format($user->volunteer_accuracy ?? 0, 0) }}% · keputusan akhir ada di petugas</div>
+                    <div class="small text-secondary">@if ($user->volunteer_accuracy !== null)Akurasi Anda {{ number_format((float) $user->volunteer_accuracy, 0) }}% · @endif keputusan akhir ada di petugas</div>
                 </div>
                 <a href="{{ route('relawan.nilai') }}" class="btn btn-primary px-4">Mulai menilai<i class="ph-bold ph-arrow-right"></i></a>
             </section>

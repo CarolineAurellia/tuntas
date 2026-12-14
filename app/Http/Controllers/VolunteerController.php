@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreVolunteerReviewRequest;
 use App\Models\Report;
+use App\Models\User;
+use App\Models\VolunteerReview;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -15,6 +17,14 @@ use Illuminate\View\View;
  */
 class VolunteerController extends Controller
 {
+    /** @var array<string, string> */
+    public const HISTORY_TABS = [
+        'semua' => 'Semua',
+        'menunggu' => 'Menunggu petugas',
+        'sesuai' => 'Sesuai',
+        'tidak_sesuai' => 'Tidak sesuai',
+    ];
+
     /**
      * Daftar semua laporan yang menunggu dinilai: satu kartu untuk satu laporan.
      */
@@ -51,6 +61,42 @@ class VolunteerController extends Controller
         ]);
     }
 
+    /**
+     * Riwayat penilaian relawan beserta hasilnya: menunggu keputusan, sesuai, atau tidak sesuai dengan petugas.
+     */
+    public function history(Request $request): View
+    {
+        $user = $request->user();
+        $tab = array_key_exists($request->query('hasil'), self::HISTORY_TABS) ? $request->query('hasil') : 'semua';
+
+        $reviews = $user->volunteerReviews()
+            ->with(['report' => fn ($query) => $query->withTrashed()])
+            ->latest()
+            ->get();
+        $waiting = $reviews->filter(fn (VolunteerReview $review): bool => $review->agreed_by_officer === null && $review->report?->trashed() === false);
+
+        $counts = [
+            'semua' => $reviews->count(),
+            'menunggu' => $waiting->count(),
+            'sesuai' => $reviews->whereStrict('agreed_by_officer', true)->count(),
+            'tidak_sesuai' => $reviews->whereStrict('agreed_by_officer', false)->count(),
+        ];
+
+        return view('warga.nilai-riwayat', [
+            'tabs' => self::HISTORY_TABS,
+            'tab' => $tab,
+            'counts' => $counts,
+            'reviews' => match ($tab) {
+                'menunggu' => $waiting,
+                'sesuai' => $reviews->whereStrict('agreed_by_officer', true),
+                'tidak_sesuai' => $reviews->whereStrict('agreed_by_officer', false),
+                default => $reviews,
+            },
+            ...$this->stats($request),
+            'rejectReasons' => PetugasReportController::REJECT_REASONS,
+        ]);
+    }
+
     public function store(StoreVolunteerReviewRequest $request, Report $report): RedirectResponse
     {
         $user = $request->user();
@@ -76,9 +122,29 @@ class VolunteerController extends Controller
     }
 
     /**
+     * Batalkan penilaian selama petugas belum memutuskan laporannya. Laporan kembali ke daftar nilai relawan.
+     */
+    public function destroy(Request $request, Report $report): RedirectResponse
+    {
+        $review = $report->volunteerReviews()->where('user_id', $request->user()->id)->first();
+
+        if ($review === null) {
+            return redirect()->route('relawan.nilai.riwayat')->with('error', 'Anda belum menilai laporan '.$report->code.'.');
+        }
+
+        if ($review->agreed_by_officer !== null || $report->status !== 'menunggu') {
+            return redirect()->route('relawan.nilai.riwayat')->with('error', 'Penilaian '.$report->code.' tidak bisa dibatalkan karena petugas sudah memutuskan laporannya.');
+        }
+
+        $review->delete();
+
+        return redirect()->route('relawan.nilai.riwayat')->with('status', 'Penilaian '.$report->code.' dibatalkan. Laporan kembali ke daftar Nilai laporan bila Anda ingin menilai ulang.');
+    }
+
+    /**
      * Angka ringkas di kepala halaman relawan.
      *
-     * @return array{remaining: int, reviewedToday: int, reviewedTotal: int, accuracy: mixed}
+     * @return array{remaining: int, reviewedToday: int, reviewedTotal: int, accuracy: ?float}
      */
     private function stats(Request $request): array
     {
@@ -88,8 +154,19 @@ class VolunteerController extends Controller
             'remaining' => Report::volunteerQueueFor($user)->count(),
             'reviewedToday' => $user->volunteerReviews()->where('created_at', '>=', today())->count(),
             'reviewedTotal' => $user->volunteerReviews()->count(),
-            'accuracy' => $user->volunteer_accuracy,
+            'accuracy' => $this->accuracyOf($user),
         ];
+    }
+
+    /**
+     * Persentase penilaian yang sesuai keputusan petugas. Null selama belum ada yang diputuskan.
+     */
+    private function accuracyOf(User $user): ?float
+    {
+        $settled = $user->volunteerReviews()->whereNotNull('agreed_by_officer');
+        $total = (clone $settled)->count();
+
+        return $total ? round((clone $settled)->where('agreed_by_officer', true)->count() / $total * 100, 2) : null;
     }
 
     /**

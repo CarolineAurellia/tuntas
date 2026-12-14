@@ -81,8 +81,10 @@ Route::middleware(['auth', 'role:warga'])->group(function () {
 // Relawan: menilai laporan Menunggu dicek (PRD bagian 6)
 Route::middleware(['auth', 'role:relawan'])->group(function () {
     Route::get('/nilai', [VolunteerController::class, 'index'])->name('relawan.nilai');
+    Route::get('/nilai/riwayat', [VolunteerController::class, 'history'])->name('relawan.nilai.riwayat');
     Route::get('/nilai/{report:code}', [VolunteerController::class, 'show'])->name('relawan.nilai.show');
     Route::post('/nilai/{report:code}', [VolunteerController::class, 'store'])->middleware('throttle:30,1')->name('relawan.nilai.store');
+    Route::delete('/nilai/{report:code}', [VolunteerController::class, 'destroy'])->middleware('throttle:30,1')->name('relawan.nilai.destroy');
 });
 
 // Foto laporan untuk semua akun yang login (hak akses dicek di controller)

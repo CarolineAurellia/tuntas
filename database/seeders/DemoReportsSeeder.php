@@ -62,6 +62,7 @@ class DemoReportsSeeder extends Seeder
         $this->seedHistory();
         $this->seedSupports($reports);
         $this->seedRewardClaims();
+        $this->seedVolunteerReviews();
 
         User::query()->whereIn('role', ['warga', 'relawan'])->each(fn (User $user) => $user->recalculatePoints());
     }
@@ -416,6 +417,49 @@ class DemoReportsSeeder extends Seeder
 
             $this->point($this->users[$username], 'reward_claim', -$reward['cost'], 'Tukar hadiah: '.$reward['name'].' (kode '.$claim->code.')', null, $time);
         }
+    }
+
+    /**
+     * Riwayat penilaian relawan demo pada laporan yang sudah diputuskan petugas, supaya riwayat dan akurasinya berasal dari data.
+     * Satu dari tiap delapan penilaian sengaja berbeda dengan keputusan petugas.
+     */
+    private function seedVolunteerReviews(): void
+    {
+        $volunteer = $this->users['dewi_relawan'] ?? null;
+        if ($volunteer === null) {
+            return;
+        }
+
+        $decided = Report::query()
+            ->whereIn('status', ['diverifikasi', 'diproses', 'tuntas', 'ditolak'])
+            ->where('user_id', '!=', $volunteer->id)
+            ->where('district', config('demo.unit.district'))
+            ->oldest()
+            ->limit(16)
+            ->get();
+
+        foreach ($decided->values() as $index => $report) {
+            $officerSaysValid = $report->status !== 'ditolak';
+            $agrees = $index % 8 !== 7;
+            $saysValid = $agrees ? $officerSaysValid : ! $officerSaysValid;
+            $reason = array_key_exists((string) $report->reject_reason, PetugasReportController::REJECT_REASONS) ? $report->reject_reason : 'foto_tidak_jelas';
+
+            (new VolunteerReview)->forceFill([
+                'report_id' => $report->id,
+                'user_id' => $volunteer->id,
+                'verdict' => $saysValid ? 'layak' : 'tidak_layak',
+                'reason' => $saysValid ? null : $reason,
+                'duplicate_code' => ! $saysValid && $reason === 'duplikat' ? $report->duplicateOf?->code : null,
+                'agreed_by_officer' => $agrees,
+                'created_at' => $report->created_at->addHour(),
+                'updated_at' => $report->created_at->addHour(),
+            ])->save();
+        }
+
+        $settled = $volunteer->volunteerReviews()->whereNotNull('agreed_by_officer');
+        $total = (clone $settled)->count();
+        $agreed = (clone $settled)->where('agreed_by_officer', true)->count();
+        $volunteer->update(['volunteer_accuracy' => $total ? round($agreed / $total * 100, 2) : null]);
     }
 
     private function point(User $user, string $type, int $amount, string $description, ?Report $report, CarbonImmutable $at): void
