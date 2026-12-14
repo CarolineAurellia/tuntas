@@ -48,7 +48,9 @@ Ketentuan lain:
 - Annisa
 - Dhinie
 
-## Menjalankan di komputer sendiri
+## Menjalankan di komputer sendiri (opsional)
+
+Bagian ini hanya untuk yang ingin menjalankan kode di laptop sendiri. Untuk mencoba Tuntas, cukup buka https://tuntas.net, semua fitur sudah aktif di sana.
 
 Butuh PHP 8.5, Composer, dan Node.js.
 
@@ -61,4 +63,4 @@ php artisan migrate --seed
 php artisan serve
 ```
 
-Isi `GEMINI_API_KEY` di `.env` supaya analisis foto otomatis berjalan.
+Untuk analisis foto otomatis, isi `GEMINI_API_KEY` di `.env` dengan kunci Gemini Anda sendiri. Tanpa kunci ini fitur lain tetap berjalan.
