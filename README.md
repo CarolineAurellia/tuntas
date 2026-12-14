@@ -1,58 +1,64 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Tuntas
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Lapor sampah liar di jalan atau taman, lalu pantau laporannya sampai benar-benar dibersihkan.
 
-## About Laravel
+**Coba langsung:** https://tuntas.net
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Akun demo
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+Semua akun demo memakai kata sandi `password`. Masuk lewat halaman **Masuk** dengan email berikut.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+| Peran | Nama | Email | Yang bisa dicoba |
+|---|---|---|---|
+| Warga | Budi Santoso | `warga@tuntas.test` | Membuat laporan dengan foto, mendukung laporan warga lain, memantau status, menukar poin dengan hadiah |
+| Warga | Siti Rahmawati | `siti@tuntas.test` | Akun warga kedua, untuk melihat peringkat |
+| Petugas | Hendra Setiawan | `petugas@tuntas.test` | Memverifikasi laporan, menuntaskan dengan foto bukti, memeriksa pendaftar relawan, memproses penukaran hadiah |
+| Relawan | Dewi Lestari | `relawan@tuntas.test` | Menilai laporan baru (layak atau tidak, duplikat, saran jenis sampah) sebelum diperiksa petugas |
 
-## Learning Laravel
+## Mencoba daftar akun baru
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+Pendaftaran warga baru bisa dicoba di https://tuntas.net/register. Kode verifikasi (OTP) dikirim ke email Anda, jadi gunakan email yang bisa Anda buka. Kalau tidak ada di kotak masuk, periksa folder Spam.
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+NIK harus 16 angka dan cocok dengan tanggal lahir serta jenis kelamin. Tidak perlu memakai NIK asli, gunakan contoh berikut.
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+| Jenis kelamin | Tanggal lahir | NIK percobaan |
+|---|---|---|
+| Laki-laki | 15 Agustus 2000 | `3374011508000001` |
+| Perempuan | 15 Agustus 2000 | `3374015508000001` |
 
-## Agentic Development
+Satu NIK hanya bisa dipakai untuk satu akun. Kalau muncul pesan "NIK ini sudah terdaftar", ganti empat angka terakhir, misalnya `0002`, `0003`, dan seterusnya.
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+Ketentuan lain:
+
+- Username 4–20 karakter, hanya huruf kecil, angka, titik, dan garis bawah
+- Kata sandi minimal 8 karakter dan memuat huruf serta angka
+
+## Fitur utama
+
+- **Lapor dengan foto.** Jenis sampah dan deskripsinya terisi otomatis dari foto, lokasi diambil dari peta.
+- **Pantau status.** Setiap laporan punya riwayat dari menunggu, diverifikasi, diproses, sampai tuntas dengan foto bukti.
+- **Peta laporan.** Semua laporan tampil di peta beserta statusnya.
+- **Poin dan hadiah.** Laporan yang tuntas memberi poin, yang bisa ditukar dengan hadiah. Warga aktif naik gelar dan tampil di peringkat.
+- **Relawan.** Warga bisa mendaftar sebagai relawan. Setelah disetujui petugas, relawan membantu menilai laporan baru supaya antrean petugas lebih cepat.
+- **Statistik.** Ringkasan laporan yang masuk dan yang sudah tuntas.
+
+## Tim
+
+- Caroline Aurellia
+- Annisa
+- Dhinie
+
+## Menjalankan di komputer sendiri
+
+Butuh PHP 8.5, Composer, dan Node.js.
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+composer install
+npm install && npm run build
+cp .env.example .env
+php artisan key:generate
+php artisan migrate --seed
+php artisan serve
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
-
-## Contributing
-
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Isi `GEMINI_API_KEY` di `.env` supaya analisis foto otomatis berjalan.
