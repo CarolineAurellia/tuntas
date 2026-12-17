@@ -3,6 +3,7 @@
  * - Angka berjalan dari 0: <span data-count-to="1284" data-decimals="1" data-suffix="%">1.284</span>
  * - Lingkaran (donut) terisi hijau: <circle data-ring-from="289" data-ring-to="63" ...>
  * Isi awal di HTML tetap nilai sebenarnya, jadi tanpa JavaScript tampilannya tetap benar.
+ * - data-count-once="kunci": berjalan sekali saja per sesi selama nilainya sama (mis. saldo poin saat berpindah tab).
  */
 (function () {
     'use strict';
@@ -94,6 +95,13 @@
         }, { threshold: [0, 0.4] });
 
         numbers.forEach(function (element) {
+            var once = element.dataset.countOnce;
+            if (once) {
+                var key = 'tn-count:' + once, seen = null;
+                try { seen = window.sessionStorage.getItem(key); window.sessionStorage.setItem(key, element.dataset.countTo); } catch (e) { /* storage tidak tersedia */ }
+                // Nilai sama dengan yang terakhir dilihat: angka tetap, tidak dihitung ulang dari 0
+                if (seen === element.dataset.countTo) { return; }
+            }
             resetNumber(element);
             observer.observe(element);
         });

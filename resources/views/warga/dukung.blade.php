@@ -1,4 +1,4 @@
-{{-- Kumpulan laporan warga lain yang masih bisa didukung (upvote). Data dari ResidentController::dukung. --}}
+{{-- Semua laporan publik (yang masih Diverifikasi bisa didukung) dan riwayat dukungan warga. Data dari ResidentController::dukung. --}}
 @extends('layouts.warga', ['title' => 'Bantu dukung - Tuntas'])
 
 @section('content')
@@ -6,8 +6,49 @@
         <header class="page-head mb-3 mb-lg-4">
             <a href="{{ route('warga.beranda') }}" class="small fw-semibold text-decoration-none d-inline-flex align-items-center gap-1 mb-2"><i class="ph-bold ph-arrow-left"></i>Beranda</a>
             <h1 class="page-title mb-1">Bantu dukung</h1>
-            <p class="text-secondary mb-0">Laporan yang sudah diverifikasi petugas. Semakin banyak dukungan, semakin cepat ditangani.</p>
+            <p class="text-secondary mb-0">Semua laporan yang sudah diverifikasi petugas. Laporan yang belum ditangani bisa Anda dukung agar lebih cepat ditangani.</p>
         </header>
+
+        <nav class="status-tabs mb-3 mb-lg-4" aria-label="Bagian halaman bantu dukung">
+            <a href="{{ route('warga.dukung') }}" class="status-tab {{ $tab === 'semua' ? 'is-active' : '' }}" @if ($tab === 'semua') aria-current="page" @endif>Semua laporan</a>
+            <a href="{{ route('warga.dukung', ['tab' => 'riwayat']) }}" class="status-tab {{ $tab === 'riwayat' ? 'is-active' : '' }}" @if ($tab === 'riwayat') aria-current="page" @endif>Riwayat dukungan<span class="tab-count">{{ $historyCount }}</span></a>
+        </nav>
+
+        @if ($tab === 'riwayat')
+            <p class="small text-secondary mb-3">Laporan yang pernah Anda dukung. Poin +1 masuk jika laporan itu valid.</p>
+            @if (empty($history))
+                <div class="empty-state">
+                    <span class="icon-circle mb-3"><i class="ph ph-hand-heart"></i></span>
+                    <h2 class="dash-title mb-1">Belum ada dukungan</h2>
+                    <p class="text-secondary mb-3">Dukung laporan warga lain di tab Semua laporan.</p>
+                    <a href="{{ route('warga.dukung') }}" class="btn btn-outline-primary px-4">Lihat semua laporan</a>
+                </div>
+            @else
+                <div class="row g-2 g-lg-3">
+                    @foreach ($history as $item)
+                        <div class="col-xl-6">
+                            <a href="{{ route('warga.laporan.show', $item['code']) }}" class="support-card h-100 text-reset text-decoration-none">
+                                <span class="my-report-thumb" @if ($item['photo']) style="background-image: url('{{ $item['photo'] }}');" @endif>
+                                    @unless ($item['photo'])<i class="ph ph-image"></i>@endunless
+                                </span>
+                                <div class="support-card-body">
+                                    <div class="d-flex justify-content-between align-items-center gap-2">
+                                        <x-status-badge :status="$item['status']" class="flex-shrink-0" />
+                                        <span class="officer-supports"><i class="ph-bold ph-hand-heart"></i><span>{{ $item['supports'] }} dukungan</span></span>
+                                    </div>
+                                    <h2 class="report-row-title mb-0">{{ $item['category'] }}</h2>
+                                    <div class="small text-secondary text-truncate"><i class="ph ph-map-pin"></i> {{ $item['address'] }}</div>
+                                    <div class="text-caption text-secondary">
+                                        <i class="ph ph-clock"></i> Anda dukung {{ $item['supported_at'] }}
+                                        · @if ($item['points'] > 0)<span class="fw-semibold text-success">+{{ $item['points'] }} poin</span>@elseif ($item['status'] === 'ditolak') 0 poin (laporan ditolak) @else poin menunggu laporan valid @endif
+                                    </div>
+                                </div>
+                            </a>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+        @else
 
         {{-- Cara kerja singkat --}}
         <ol class="support-steps mb-3 mb-lg-4">
@@ -68,13 +109,13 @@
         </form>
 
         <p class="small text-secondary mb-3">
-            {{ $reports->count() }} laporan dapat didukung · Anda sudah mendukung {{ $supportedToday }} hari ini
+            {{ $reports->count() }} laporan publik · {{ $reports->where('can_support', true)->where('supported', false)->count() }} bisa Anda dukung · Anda sudah mendukung {{ $supportedToday }} hari ini
         </p>
 
         @if ($reports->isEmpty())
             <div class="empty-state">
                 <span class="icon-circle mb-3"><i class="ph ph-hand-heart"></i></span>
-                <h2 class="dash-title mb-1">Belum ada laporan untuk didukung</h2>
+                <h2 class="dash-title mb-1">Belum ada laporan publik</h2>
                 <p class="text-secondary mb-3">Sepertinya sekitar Anda sedang bersih. Coba ubah saringan, atau lihat sebaran laporan di peta.</p>
                 <a href="{{ route('peta') }}" class="btn btn-outline-primary px-4">Buka peta</a>
             </div>
@@ -105,6 +146,10 @@
                                     <button type="button" class="btn btn-support is-supported" disabled>
                                         <i class="ph-bold ph-check-circle"></i><span>Didukung</span>
                                     </button>
+                                @elseif ($item['mine'])
+                                    <span class="btn btn-support is-supported pe-none" aria-disabled="true"><i class="ph-bold ph-user"></i><span>Laporan Anda</span></span>
+                                @elseif (! $item['can_support'])
+                                    <span class="btn btn-support is-supported pe-none" aria-disabled="true"><i class="ph-bold ph-lock-simple"></i><span>{{ $item['status'] === 'tuntas' ? 'Sudah tuntas' : 'Sedang ditangani' }}</span></span>
                                 @else
                                     <button type="button" class="btn btn-support" data-support-url="{{ $item['support_url'] }}">
                                         <i class="ph-bold ph-hand-heart"></i><span>Dukung</span>
@@ -115,6 +160,7 @@
                     </div>
                 @endforeach
             </div>
+        @endif
         @endif
     </div>
 @endsection

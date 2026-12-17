@@ -46,6 +46,9 @@
         $categories[$key] = $scale(array_sum(array_map(fn (array $d): int => $d['categories'][$key], $selected)));
     }
     arsort($categories);
+    $onTime = $sum('on_time');
+    $onTimePercent = $done > 0 ? round($onTime / $done * 100) : 0;
+    $overdue = $sum('overdue');
     $byOfficer = $sum('by_officer');
     $cleanOnArrival = $sum('clean_on_arrival');
 
@@ -62,7 +65,7 @@
 @section('content')
     <div class="{{ $isResident ? 'app-content' : 'container py-4 py-lg-5' }}">
         <header class="mb-3 mb-lg-4">
-            <div class="eyebrow mb-2">Statistik terbuka</div>
+            <div class="eyebrow mb-2">Statistik terbuka · SDG 16.6 transparansi layanan publik</div>
             <h1 class="page-title mb-1">Statistik penanganan</h1>
             <p class="text-secondary mb-0" style="max-width: 44rem;">Data ini terbuka untuk umum, termasuk laporan yang ditolak beserta alasannya. Laporan yang belum diperiksa tidak dihitung.</p>
         </header>
@@ -101,9 +104,11 @@
                 ['Sudah tuntas', $donePercent.'%', number_format($done, 0, ',', '.').' laporan', 'ph-check-circle'],
                 ['Rata-rata penanganan', str_replace('.', ',', $avgDays).' hari', 'Dari laporan masuk hingga tuntas', 'ph-timer'],
                 ['Rata-rata respons', $avgHours.' jam', 'Sampai dicek petugas', 'ph-lightning'],
+                ['Tuntas tepat waktu', $onTimePercent.'%', 'Dalam batas 3 hari sejak dilaporkan', 'ph-calendar-check'],
+                ['Lewat batas waktu', number_format($overdue, 0, ',', '.'), 'Belum dicek lewat 24 jam atau belum tuntas lewat 3 hari', 'ph-warning-circle'],
                 ['Ditolak', number_format($rejected, 0, ',', '.'), 'Alasannya tercantum di bawah', 'ph-x-circle'],
             ] as [$label, $value, $hint, $icon])
-                <div class="col-6 {{ $loop->last ? 'col-12' : '' }} col-lg">
+                <div class="col-6 {{ $loop->last ? 'col-12' : '' }} {{ $loop->index < 4 ? 'col-lg-3' : 'col-lg-4' }}">
                     <div class="stat-tile h-100">
                         <div class="d-flex justify-content-between align-items-start">
                             <span class="small text-secondary">{{ $label }}</span>
@@ -221,8 +226,8 @@
         {{-- Tabel kecamatan --}}
         <section class="dash-card p-0 overflow-hidden">
             <div class="p-3 p-lg-4 pb-lg-3">
-                <h2 class="dash-title mb-1">Per kecamatan</h2>
-                <p class="small text-secondary mb-0">{{ $month ? $monthNames[$month] : '6 bulan terakhir' }}. Laporan yang ditolak tidak ikut dihitung.</p>
+                <h2 class="dash-title mb-1">Rapor kinerja per kecamatan</h2>
+                <p class="small text-secondary mb-0">{{ $month ? $monthNames[$month] : '6 bulan terakhir' }}. Batas layanan: laporan dicek dalam 24 jam dan tuntas dalam 3 hari. Laporan yang ditolak tidak ikut dihitung di persentase tuntas.</p>
             </div>
             <div class="table-responsive d-none d-md-block">
                 <table class="table align-middle mb-0 small stat-table">
@@ -231,6 +236,8 @@
                             <th>Kecamatan</th>
                             <th class="text-end">Laporan</th>
                             <th style="width: 30%;">Tuntas</th>
+                            <th class="text-end">Tepat waktu</th>
+                            <th class="text-end">Lewat batas</th>
                             <th class="text-end">Ditolak</th>
                             <th>Alasan terbanyak</th>
                         </tr>
@@ -252,6 +259,8 @@
                                         <span class="fw-semibold" style="width: 2.5rem;">{{ $rowPct }}%</span>
                                     </div>
                                 </td>
+                                <td class="text-end">{{ $d['done'] ? round($d['on_time'] / $d['done'] * 100).'%' : '-' }}</td>
+                                <td class="text-end {{ $d['overdue'] > 0 ? 'text-danger fw-semibold' : '' }}">{{ $d['overdue'] }}</td>
                                 <td class="text-end">{{ $scale($d['rejected']) }}</td>
                                 <td class="text-secondary">{{ $d['rejected'] > 0 ? $reasonLabels[$topReason] : '-' }}</td>
                             </tr>
@@ -273,7 +282,7 @@
                             <div class="hbar-track flex-grow-1"><span class="hbar-fill" style="width: {{ $rowPct }}%;"></span></div>
                             <span class="small fw-semibold">{{ $rowPct }}% tuntas</span>
                         </div>
-                        <div class="text-caption text-secondary">{{ $scale($d['rejected']) }} ditolak{{ $d['rejected'] > 0 ? ' · terbanyak: '.strtolower($reasonLabels[$topReason]) : '' }}</div>
+                        <div class="text-caption text-secondary">{{ $d['done'] ? round($d['on_time'] / $d['done'] * 100).'% tepat waktu · ' : '' }}{{ $d['overdue'] }} lewat batas · {{ $scale($d['rejected']) }} ditolak{{ $d['rejected'] > 0 ? ' · terbanyak: '.strtolower($reasonLabels[$topReason]) : '' }}</div>
                     </li>
                 @endforeach
             </ul>

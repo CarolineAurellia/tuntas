@@ -50,7 +50,7 @@
         <header class="mb-3 mb-lg-4">
             <h1 class="page-title mb-1">Antrean tugas</h1>
             <p class="small text-secondary mb-0">
-                <i class="ph ph-buildings"></i> {{ $unit }} · Kec. {{ config('demo.unit.district') }} · {{ now()->locale('id')->translatedFormat('l, j F') }}
+                <i class="ph ph-buildings"></i> {{ $unit }} · Semua kecamatan (akun demo) · {{ now()->locale('id')->translatedFormat('l, j F') }}
             </p>
         </header>
 

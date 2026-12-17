@@ -63,6 +63,17 @@
                     </li>
                 @endforeach
             </ol>
+            {{-- Batas waktu layanan: dicek 24 jam, tuntas 3 hari sejak dilaporkan --}}
+            @if ($item['deadline'])
+                <p class="sla-note {{ $item['overdue'] ? 'is-late' : '' }} mb-3 mb-lg-4">
+                    <i class="ph-bold {{ $item['overdue'] ? 'ph-warning-circle' : 'ph-timer' }}"></i>{{ $item['deadline'] }}
+                    <span class="text-secondary fw-normal">· batas layanan: dicek 24 jam, tuntas 3 hari</span>
+                </p>
+            @elseif ($item['on_time'] !== null)
+                <p class="sla-note {{ $item['on_time'] ? 'is-ok' : 'is-late' }} mb-3 mb-lg-4">
+                    <i class="ph-bold {{ $item['on_time'] ? 'ph-check-circle' : 'ph-warning-circle' }}"></i>{{ $item['on_time'] ? 'Tuntas dalam batas 3 hari' : 'Tuntas, tetapi melewati batas 3 hari' }}
+                </p>
+            @endif
         @endif
 
         {{-- Kotak Alasan Penolakan (Menonjol di Atas jika Ditolak) --}}

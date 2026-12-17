@@ -40,7 +40,7 @@
                     <div class="d-flex justify-content-between align-items-start gap-3">
                         <div>
                             <div class="small text-mint mb-1">Saldo poin</div>
-                            <div class="display-num text-accent" style="font-size: 2.75rem; line-height: 1;" id="balance"><x-count-up :value="$points" /></div>
+                            <div class="display-num text-accent" style="font-size: 2.75rem; line-height: 1;" id="balance"><x-count-up :value="$points" data-count-once="saldo-{{ $user->id }}" /></div>
                         </div>
                         <span class="badge-status badge-butter"><i class="ph-bold ph-medal"></i>{{ $user->tierTitle() }}</span>
                     </div>

@@ -51,6 +51,17 @@ test('warga biasa tidak bisa membuka halaman relawan', function () {
     expect(User::find($this->budi->id)->isVolunteer())->toBeFalse();
 });
 
+test('laporan dari kecamatan mana pun yang dinilai layak oleh relawan masuk ke Cek laporan petugas', function () {
+    $report = Report::factory()->for($this->budi)->create(['district' => 'Semarang Tengah', 'landmark' => 'Dekat Balai Kota']);
+    $this->actingAs($this->dewi)->post("/nilai/{$report->code}", ['verdict' => 'layak'])->assertRedirect(route('relawan.nilai'));
+
+    $this->actingAs($this->petugas)->get('/petugas/laporan')
+        ->assertOk()
+        ->assertSee($report->code)
+        ->assertSee('Dekat Balai Kota');
+    $this->get("/petugas/laporan/{$report->code}")->assertOk()->assertSee('Kec. Semarang Tengah');
+});
+
 test('keputusan petugas menghitung akurasi relawan', function () {
     $report = Report::factory()->for($this->budi)->create(['district' => config('demo.unit.district')]);
     $this->actingAs($this->dewi)->post("/nilai/{$report->code}", ['verdict' => 'layak']);
@@ -61,22 +72,39 @@ test('keputusan petugas menghitung akurasi relawan', function () {
         ->and((float) $this->dewi->fresh()->volunteer_accuracy)->toBe(100.0);
 });
 
-test('halaman bantu dukung menampilkan laporan warga lain yang masih berjalan', function () {
+test('halaman bantu dukung menampilkan semua laporan publik, hanya laporan warga lain yang berjalan bisa didukung', function () {
     $active = Report::factory()->verified()->for($this->dewi)->create(['landmark' => 'Halte yang perlu dukungan']);
-    Report::factory()->completed()->for($this->dewi)->create(['landmark' => 'Sudah bersih']);
-    Report::factory()->verified()->for($this->budi)->create(['landmark' => 'Laporan milik sendiri']);
+    $done = Report::factory()->completed()->for($this->dewi)->create(['landmark' => 'Sudah bersih']);
+    $own = Report::factory()->verified()->for($this->budi)->create(['landmark' => 'Laporan milik sendiri']);
+    Report::factory()->for($this->dewi)->create(['landmark' => 'Belum dicek petugas']);
 
     $this->actingAs($this->budi)->get('/dukung')
         ->assertOk()
         ->assertSee('Halte yang perlu dukungan')
-        ->assertDontSee('Sudah bersih')
-        ->assertDontSee('Laporan milik sendiri');
+        ->assertSee(route('warga.laporan.support', $active->code))
+        ->assertSee('Sudah bersih')
+        ->assertDontSee(route('warga.laporan.support', $done->code))
+        ->assertSee('Laporan Anda')
+        ->assertDontSee(route('warga.laporan.support', $own->code))
+        ->assertDontSee('Belum dicek petugas');
+});
+
+test('tab riwayat dukungan menampilkan laporan yang pernah didukung', function () {
+    $report = Report::factory()->verified()->for($this->dewi)->create(['landmark' => 'Pernah saya dukung']);
+    Report::factory()->verified()->for($this->dewi)->create(['landmark' => 'Belum saya dukung']);
+    $this->actingAs($this->budi)->postJson("/laporan/{$report->code}/dukung")->assertOk();
+
+    $this->get('/dukung?tab=riwayat')
+        ->assertOk()
+        ->assertSee(route('warga.laporan.show', $report->code))
+        ->assertSee('Anda dukung')
+        ->assertSee('Riwayat dukungan');
 });
 
 test('daftar nilai menampilkan satu kartu untuk tiap laporan yang menunggu', function () {
     $reports = Report::factory()->count(4)->for($this->budi)->create();
 
-    $response = $this->actingAs($this->dewi)->get('/nilai')->assertOk()->assertSee('4 menunggu');
+    $response = $this->actingAs($this->dewi)->get('/nilai')->assertOk()->assertSee('4 perlu dinilai');
     foreach ($reports as $report) {
         $response->assertSee(route('relawan.nilai.show', $report->code));
     }

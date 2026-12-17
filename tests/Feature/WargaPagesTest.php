@@ -133,7 +133,7 @@ test('landing menampilkan pin laporan asli dan statistik singkat', function () {
         ->assertOk()
         ->assertSee('TN-20261128-0042')
         ->assertDontSee('TN-20261202-0004')
-        ->assertSee('Seberapa cepat sampah ditangani?')
+        ->assertSee('Kinerja layanan yang bisa diawasi warga')
         ->assertSee('Kecamatan paling aktif')
         ->assertSee('Buka statistik lengkap');
 });

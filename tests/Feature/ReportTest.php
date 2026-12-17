@@ -139,9 +139,13 @@ test('hanya laporan yang sudah diverifikasi yang bisa didukung', function () {
     $this->postJson("/laporan/{$processing->code}/dukung")->assertUnprocessable();
     $this->postJson("/laporan/{$verified->code}/dukung")->assertOk();
 
+    // Daftar menampilkan semua laporan publik; yang sedang diproses tampil tanpa tombol Dukung
     $this->get('/dukung')->assertOk()
-        ->assertSee($verified->code)
-        ->assertDontSee($processing->code)
+        ->assertSee(route('warga.laporan.show', $verified->code))
+        ->assertSee('Didukung')
+        ->assertSee(route('warga.laporan.show', $processing->code))
+        ->assertDontSee(route('warga.laporan.support', $processing->code))
+        ->assertSee('Sedang ditangani')
         ->assertDontSee($waiting->code);
 });
 

@@ -41,6 +41,13 @@
     $sorts = ['terbaru' => 'Terbaru', 'dukungan' => 'Dukungan terbanyak'];
 
     $status = array_key_exists((string) request('status'), $tabs) ? (string) request('status') : 'menunggu';
+    // Tahap terbuka berurutan setelah aksi di tahap sebelumnya ($unlockedStage dari PetugasReportController::index)
+    $stageNo = array_flip(array_keys($steps));
+    $isLocked = fn (string $key): bool => isset($stageNo[$key]) && $stageNo[$key] + 1 > $unlockedStage;
+    $lockedRequest = $isLocked($status);
+    if ($lockedRequest) {
+        $status = 'menunggu';
+    }
     $category = array_key_exists(request('kategori'), $categories) ? request('kategori') : '';
     $villages = array_values(array_unique(array_column($reports, 'kelurahan')));
     sort($villages);
@@ -68,7 +75,9 @@
 
     usort($shown, fn (array $a, array $b): int => $sort === 'dukungan'
         ? [$b['supports'], $b['reported_at']] <=> [$a['supports'], $a['reported_at']]
-        : $b['reported_at'] <=> $a['reported_at']);
+        : ($status === 'tuntas'
+            ? [$b['completed_at'], $b['reported_at']] <=> [$a['completed_at'], $a['reported_at']]   // baru selesai di atas
+            : $b['reported_at'] <=> $a['reported_at']));
 
     $hasFilter = $category !== '' || $village !== '' || $date !== '' || $search !== '';
     $query = fn (array $change): array => array_filter(array_merge([
@@ -87,7 +96,7 @@
             <div>
                 <h1 class="page-title mb-1">Daftar laporan</h1>
                 <p class="text-secondary mb-0">
-                    <i class="ph ph-buildings"></i> Wilayah {{ $unit }} · <strong>{{ count($reports) }} laporan</strong>
+                    <i class="ph ph-buildings"></i> {{ $unit }} · menerima semua kecamatan (akun demo) · <strong>{{ count($reports) }} laporan</strong>
                 </p>
             </div>
         </header>
@@ -104,11 +113,29 @@
             </div>
         @enderror
 
+        @if ($lockedRequest)
+            <div class="alert rounded-4 d-flex align-items-center gap-2 border-0 chip-waiting fw-semibold" role="status">
+                <i class="ph-bold ph-lock-simple"></i>Tahap itu masih terkunci. Selesaikan tahap sebelumnya dulu.
+            </div>
+        @endif
+
         {{-- 4 Langkah Penanganan Laporan (Warna interaktif sesuai status) --}}
         <nav class="flow-tabs flow-tabs-4 mb-2" aria-label="Langkah penanganan laporan">
             @foreach ($steps as $key => $step)
                 @if (! $loop->first)
                     <i class="ph-bold ph-caret-right flow-tabs-arrow" aria-hidden="true"></i>
+                @endif
+                @if ($isLocked($key))
+                    {{-- Terkunci: terbuka setelah aksi di tahap sebelumnya --}}
+                    <span class="flow-tab flow-tab-{{ $key }} is-locked" aria-disabled="true" title="Terbuka setelah {{ ['diverifikasi' => 'menekan Valid', 'diproses' => 'menekan Mulai proses', 'tuntas' => 'mengirim bukti & selesai'][$key] }}">
+                        <span class="flow-tab-num"><i class="ph-bold ph-lock-simple"></i></span>
+                        <span class="flex-grow-1 min-w-0">
+                            <span class="flow-tab-step">Tahap {{ $loop->iteration }} · terkunci</span>
+                            <span class="flow-tab-title">{{ $step['title'] }}</span>
+                            <span class="flow-tab-hint">Terbuka setelah {{ ['diverifikasi' => 'menekan Valid', 'diproses' => 'menekan Mulai proses', 'tuntas' => 'kirim bukti & selesai'][$key] }}</span>
+                        </span>
+                    </span>
+                    @continue
                 @endif
                 <a href="{{ route('petugas.laporan', $query(['status' => $key === 'menunggu' ? null : $key])) }}"
                    class="flow-tab flow-tab-{{ $key }} {{ $status === $key ? 'is-active' : '' }}"

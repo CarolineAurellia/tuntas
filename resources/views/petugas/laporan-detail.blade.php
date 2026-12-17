@@ -46,6 +46,9 @@
                 </div>
                 <h1 class="page-title mb-0">{{ $categoryName }}</h1>
                 <div class="small text-secondary mt-1"><i class="ph ph-map-pin"></i> {{ $report['kelurahan'] }} · dilaporkan {{ $report['reported_label'] }}</div>
+                @if ($report['deadline'])
+                    <div class="sla-note {{ $report['overdue'] ? 'is-late' : '' }} mt-1"><i class="ph-bold {{ $report['overdue'] ? 'ph-warning-circle' : 'ph-timer' }}"></i>{{ $report['deadline'] }}<span class="text-secondary fw-normal">· batas layanan: dicek 24 jam, tuntas 3 hari</span></div>
+                @endif
             </div>
         </div>
 
@@ -119,7 +122,7 @@
                         <dt>Alamat</dt>
                         <dd>{{ $report['address'] }}</dd>
                         <dt>Kelurahan</dt>
-                        <dd>{{ $report['kelurahan'] }}, Kec. {{ config('demo.unit.district') }}</dd>
+                        <dd>{{ $report['kelurahan'] !== $report['district'] ? $report['kelurahan'].', ' : '' }}Kec. {{ $report['district'] }}</dd>
                         <dt>Deskripsi</dt>
                         <dd>{{ $report['description'] }}</dd>
                         <dt>Dukungan</dt>

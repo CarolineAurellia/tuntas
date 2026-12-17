@@ -165,10 +165,17 @@ class ResidentController extends Controller
         $district = in_array($request->query('kecamatan'), Report::DISTRICTS, true) ? $request->query('kecamatan') : '';
         $sort = $request->query('urut') === 'dukungan' ? 'dukungan' : 'terdekat';
 
-        $reports = $this->supportableReports($user, $origin, includeSupported: true)
+        $tab = $request->query('tab') === 'riwayat' ? 'riwayat' : 'semua';
+
+        // Tab Semua laporan: seluruh laporan publik (sudah diverifikasi, diproses, atau tuntas), termasuk milik sendiri.
+        // Hanya yang masih Diverifikasi dan bukan milik sendiri yang bisa didukung.
+        $reports = $this->supportableReports($user, $origin, includeSupported: true, publicOnly: true)
             ->when($category, fn (Collection $items) => $items->where('category_key', $category))
             ->when($district, fn (Collection $items) => $items->where('district', $district))
             ->when($sort === 'dukungan', fn (Collection $items) => $items->sortByDesc('supports'))
+            // Yang masih bisa didukung tampil lebih dulu, sisanya (sudah didukung, sedang ditangani, tuntas) di bawah
+            ->partition(fn (array $item): bool => $item['can_support'] && ! $item['supported'])
+            ->flatten(1)
             ->values();
 
         return view('warga.dukung', [
@@ -179,6 +186,9 @@ class ResidentController extends Controller
             'districts' => Report::DISTRICTS,
             'sort' => $sort,
             'supportedToday' => $user->supportedReports()->wherePivot('created_at', '>=', today())->count(),
+            'tab' => $tab,
+            'history' => $tab === 'riwayat' ? $this->supportHistory($user) : [],
+            'historyCount' => $user->supportedReports()->count(),
         ]);
     }
 
@@ -224,6 +234,9 @@ class ResidentController extends Controller
             'lng' => $report->lng,
             'photo' => $report->photoUrl(),
             'proof' => $report->photoUrl('proof'),
+            'deadline' => $report->deadlineLabel(),
+            'overdue' => $report->isOverdue(),
+            'on_time' => $report->finishedOnTime(),
             'timeline' => $report->logs->reverse()->map(fn ($log): array => [
                 'status' => $log->status,
                 'time' => $this->dateTime($log->created_at),
@@ -382,6 +395,8 @@ class ResidentController extends Controller
             ->where('status', '!=', 'menunggu')
             ->where('created_at', '>=', $monthStarts->first())
             ->get(['district', 'status', 'category', 'reject_reason', 'completion_type', 'created_at', 'verified_at', 'completed_at']);
+        // Laporan Menunggu dicek tidak masuk statistik, kecuali untuk menghitung yang lewat batas 24 jam
+        $waitingLate = Report::query()->where('status', 'menunggu')->where('created_at', '<', now()->subHours(Report::SLA_CHECK_HOURS))->get(['district', 'created_at']);
         $scoped = $month ? $reports->filter(fn (Report $report): bool => $report->created_at->format('Y-m') === $month) : $reports;
 
         $districtData = [];
@@ -405,6 +420,10 @@ class ResidentController extends Controller
                     ->mapWithKeys(fn (string $key): array => [$key => $active->where('category', $key)->count()])
                     ->all(),
                 'avg_days' => $done->isEmpty() ? 0 : round($done->avg(fn (Report $report): float => $report->created_at->diffInHours($report->completed_at) / 24), 1),
+                // Rapor kinerja unit: tuntas dalam batas 3 hari, dan laporan yang sedang lewat batas
+                'on_time' => $done->filter(fn (Report $report): bool => (bool) $report->finishedOnTime())->count(),
+                'overdue' => $items->whereIn('status', ['diverifikasi', 'diproses'])->filter(fn (Report $report): bool => $report->isOverdue())->count()
+                    + ($month ? 0 : $waitingLate->where('district', $name)->count()),
                 'avg_hours' => $checked->isEmpty() ? 0 : (int) round($checked->avg(fn (Report $report): float => $report->created_at->diffInMinutes($report->verified_at) / 60)),
             ];
         }
@@ -463,15 +482,35 @@ class ResidentController extends Controller
      * @param  array{0: float, 1: float}  $origin
      * @return Collection<int, array<string, mixed>>
      */
-    private function supportableReports(User $user, array $origin, bool $includeSupported = false): Collection
+    /**
+     * Riwayat dukungan warga: laporan yang pernah ia dukung, terbaru dulu, dengan poin yang didapat.
+     */
+    private function supportHistory(User $user): array
+    {
+        $earned = $user->pointTransactions()->where('type', 'support_verified')->pluck('amount', 'report_id');
+
+        return $user->supportedReports()->orderByPivot('created_at', 'desc')->get()
+            ->map(fn (Report $report): array => [
+                'code' => $report->code,
+                'category' => $report->categoryName(),
+                'address' => $report->address,
+                'status' => $report->status,
+                'supports' => $report->supports_count,
+                'photo' => $report->photoUrl(),
+                'supported_at' => $this->shortDate(\Illuminate\Support\Carbon::parse($report->pivot->created_at)),
+                'points' => (int) ($earned[$report->id] ?? 0),
+            ])->all();
+    }
+
+    private function supportableReports(User $user, array $origin, bool $includeSupported = false, bool $publicOnly = false): Collection
     {
         return Report::query()
-            ->whereIn('status', Report::SUPPORTABLE_STATUSES)
-            ->where('user_id', '!=', $user->id)
+            ->whereIn('status', $publicOnly ? Report::PUBLIC_STATUSES : Report::SUPPORTABLE_STATUSES)
+            ->when(! $publicOnly, fn ($query) => $query->where('user_id', '!=', $user->id))
             ->withExists(['supporters as supported' => fn ($query) => $query->whereKey($user->id)])
             ->get()
             ->reject(fn (Report $report): bool => ! $includeSupported && $report->supported)
-            ->map(function (Report $report) use ($origin): array {
+            ->map(function (Report $report) use ($origin, $user): array {
                 $meters = $report->distanceTo($origin[0], $origin[1]);
 
                 return [
@@ -487,6 +526,8 @@ class ResidentController extends Controller
                     'distance' => $meters < 1000 ? (int) round($meters).' m' : number_format($meters / 1000, 1, ',', '.').' km',
                     'supports' => $report->supports_count,
                     'supported' => (bool) $report->supported,
+                    'mine' => $report->user_id === $user->id,
+                    'can_support' => $report->canBeSupportedBy($user),
                     'status' => $report->status,
                     'lat' => $report->lat,
                     'lng' => $report->lng,

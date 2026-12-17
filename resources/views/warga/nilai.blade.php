@@ -10,12 +10,13 @@
                 <p class="text-secondary mb-0">Bantu petugas menyaring laporan baru. Penilaian Anda bersifat saran, keputusan akhir ada di petugas.</p>
             </div>
             <div class="d-flex flex-wrap gap-2">
-                <span class="chip-white bg-mint">{{ $remaining }} menunggu</span>
-                <a href="{{ route('relawan.nilai.riwayat') }}" class="chip-white bg-mint chip-link">{{ $reviewedToday }} dinilai hari ini<i class="ph-bold ph-caret-right"></i></a>
+                {{-- Angka ringkas (bukan tautan) + satu tautan ke riwayat, supaya tidak ada tiga tombol ke halaman yang sama --}}
+                <span class="chip-white chip-waiting" title="Laporan baru yang belum Anda nilai"><i class="ph-bold ph-hourglass-medium"></i>{{ $remaining }} perlu dinilai</span>
+                <span class="chip-white bg-mint" title="Penilaian yang Anda kirim hari ini"><i class="ph-bold ph-check"></i>{{ $reviewedToday }} dinilai hari ini</span>
                 @if ($accuracy !== null)
-                    <a href="{{ route('relawan.nilai.riwayat') }}" class="chip-white bg-mint chip-link">Akurasi {{ number_format((float) $accuracy, 0) }}%<i class="ph-bold ph-caret-right"></i></a>
+                    <span class="chip-white bg-mint" title="Penilaian Anda yang sama dengan keputusan petugas"><i class="ph-bold ph-target"></i>Akurasi {{ number_format((float) $accuracy, 0) }}%</span>
                 @endif
-                <a href="{{ route('relawan.nilai.riwayat') }}" class="chip-white chip-link">Riwayat penilaian<i class="ph-bold ph-caret-right"></i></a>
+                <a href="{{ route('relawan.nilai.riwayat') }}" class="chip-white chip-link chip-outline">Riwayat penilaian<i class="ph-bold ph-caret-right"></i></a>
             </div>
         </header>
 

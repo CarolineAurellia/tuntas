@@ -68,7 +68,7 @@
                             $review->agreed_by_officer === true => ['status-tuntas', 'ph-check-circle', 'Sesuai keputusan petugas'],
                             $review->agreed_by_officer === false => ['status-ditolak', 'ph-x-circle', 'Tidak sesuai keputusan petugas'],
                             $report === null || $report->trashed() => ['status-menunggu', 'ph-minus-circle', 'Laporan dihapus pelapor, tidak dihitung'],
-                            default => ['status-menunggu', 'ph-clock', 'Menunggu keputusan petugas'],
+                            default => ['result-waiting', 'ph-hourglass-medium', 'Menunggu keputusan petugas'],
                         };
                     @endphp
                     <li class="dash-card history-card">

@@ -24,8 +24,7 @@ class AppServiceProvider extends ServiceProvider
     {
         // Angka badge "Cek laporan" di sidebar petugas
         View::composer('partials.sidebar-petugas', function ($view): void {
-            $view->with('waitingCount', Report::query()
-                ->where('district', config('demo.unit.district'))
+            $view->with('waitingCount', Report::query()   // semua kecamatan, sama dengan Daftar laporan petugas
                 ->where('status', 'menunggu')
                 ->count());
             $view->with('pendingVolunteerCount', VolunteerApplication::query()->where('status', 'menunggu')->count());

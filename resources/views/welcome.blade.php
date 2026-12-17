@@ -25,6 +25,7 @@
     <section class="hero-photo" @if ($heroImage) style="--hero-image: url('{{ $heroImage }}');" @endif>
         <div class="container hero-photo-inner">
             <div class="col-lg-7 px-0">
+                <span class="hero-theme-chip mb-3"><i class="ph-bold ph-bank"></i>Layanan publik · Sub-Tema 1 Smart Governance · SDG 16</span>
                 {{-- Judul bergerak: kata muncul bergantian, lokasi diketik ulang, kata "tuntas" digaris bawah --}}
                 <h1 class="display-num hero-headline mb-3" aria-label="Laporkan sampah di sekitar Anda, pantau hingga tuntas">
                     <span aria-hidden="true">
@@ -39,7 +40,7 @@
                     </span>
                 </h1>
                 <p class="text-mint mb-4" style="font-size: 1.125rem; max-width: 34rem;">
-                    Menemukan tumpukan sampah di jalan atau taman? Foto, kirim, lalu pantau hingga dibersihkan.
+                    Layanan pengaduan kebersihan Kota Semarang yang bisa diawasi warga: setiap laporan tercatat, dipantau tahap demi tahap, dan baru selesai setelah ada foto bukti.
                 </p>
                 <div class="d-flex flex-column flex-sm-row gap-2">
                     <a href="{{ route('login') }}" class="btn btn-accent px-4"><i class="ph-bold ph-camera"></i>Lapor sekarang</a>
@@ -96,6 +97,34 @@
                         </li>
                     @endforeach
                 </ol>
+            </div>
+        </div>
+    </section>
+
+    {{-- 3b. Tata kelola: Sub-Tema 1 Smart Governance & Public Service (SDG 16.6 dan 16.7) --}}
+    <section id="tata-kelola" class="section anchor-section section-white">
+        <div class="container">
+            <div class="section-head">
+                <div class="eyebrow mb-2">Layanan publik yang bisa diawasi</div>
+                <h2 class="section-title mb-2">Transparan, akuntabel, efisien</h2>
+                <p class="section-lead mb-0">Sub-Tema 1 Smart Governance &amp; Public Service · SDG 16.6 dan 16.7</p>
+            </div>
+            <div class="row g-3">
+                @foreach ([
+                    ['ph-eye', 'Transparan', 'Pelapor memantau statusnya tahap demi tahap. Peta, waktu penanganan, dan alasan laporan ditolak terbuka untuk umum.', route('statistik'), 'Lihat data terbuka'],
+                    ['ph-seal-check', 'Akuntabel', 'Laporan baru bisa ditutup dengan foto bukti. Setiap perubahan status mencatat nama petugas dan waktunya.', '#cara-kerja', 'Lihat alurnya'],
+                    ['ph-lightning', 'Efisien', 'Relawan menyaring laporan baru, laporan ganda cukup didukung, dan yang paling banyak didukung didahulukan.', route('peta'), 'Lihat peta laporan'],
+                    ['ph-users-three', 'Partisipatif', 'Warga melapor, mendukung, dan bisa menjadi relawan. Laporan yang valid mendapat poin.', route('register'), 'Daftar sebagai warga'],
+                ] as [$icon, $title, $text, $url, $cta])
+                    <div class="col-md-6 col-xl-3">
+                        <article class="dash-card h-100 d-flex flex-column gap-2">
+                            <span class="icon-circle"><i class="ph {{ $icon }}"></i></span>
+                            <h3 class="card-heading mb-0">{{ $title }}</h3>
+                            <p class="small text-secondary mb-0 flex-grow-1">{{ $text }}</p>
+                            <a href="{{ $url }}" class="feature-link">{{ $cta }}<i class="ph-bold ph-arrow-right"></i></a>
+                        </article>
+                    </div>
+                @endforeach
             </div>
         </div>
     </section>
@@ -234,8 +263,8 @@
         <div class="container">
             <div class="section-head">
                 <div class="eyebrow mb-2">Statistik</div>
-                <h2 class="section-title mb-2">Seberapa cepat sampah ditangani?</h2>
-                <p class="section-lead mb-0">Angkanya langsung dari laporan warga yang sudah dicek petugas.</p>
+                <h2 class="section-title mb-2">Kinerja layanan yang bisa diawasi warga</h2>
+                <p class="section-lead mb-0">Data terbuka, langsung dari laporan warga yang sudah dicek petugas.</p>
             </div>
 
             <div class="row g-3 g-lg-4">

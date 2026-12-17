@@ -65,11 +65,23 @@ class PetugasReportController extends Controller
         ]);
     }
 
+    /** Sesi: tahap tertinggi yang sudah terbuka di Daftar laporan (1 sampai 4). Mulai dari 1 setiap kali masuk. */
+    private const STAGE_KEY = 'petugas_stage';
+
+    /** Sesi: satu laporan baru saja diselesaikan, kunci tahap direset saat petugas kembali ke Cek laporan. */
+    private const DONE_KEY = 'petugas_stage_done';
+
     public function index(Request $request): View
     {
+        $opensStageOne = in_array($request->query('status'), [null, '', 'menunggu'], true);
+        if ($opensStageOne && $request->session()->pull(self::DONE_KEY)) {
+            $request->session()->put(self::STAGE_KEY, 1);
+        }
+
         return view('petugas.laporan', [
             'unit' => config('demo.unit.name'),
             'reports' => $this->reports(),
+            'unlockedStage' => (int) $request->session()->get(self::STAGE_KEY, 1),
             'categories' => ReportAnalysisController::CATEGORIES,
         ]);
     }
@@ -142,6 +154,17 @@ class PetugasReportController extends Controller
             'process' => $this->startProcess($report, $officer),
             'complete' => $this->complete($request, $report, $officer),
         });
+
+        // Tahap di Daftar laporan terbuka berurutan: Valid membuka tahap 2, Mulai proses tahap 3, Kirim bukti tahap 4
+        $opens = ['verify' => 2, 'process' => 3, 'complete' => 4][$action] ?? null;
+        if ($opens !== null) {
+            $request->session()->put(self::STAGE_KEY, max($opens, (int) $request->session()->get(self::STAGE_KEY, 1)));
+        }
+        // Satu laporan selesai: tahap Selesai tetap bisa dilihat, tapi begitu kembali ke Cek laporan
+        // untuk tugas berikutnya, tahap 2 sampai 4 terkunci lagi
+        if ($action === 'complete') {
+            $request->session()->put(self::DONE_KEY, true);
+        }
 
         // Dari Ringkasan: tetap di Ringkasan dengan laporan yang sama tetap terpilih agar bisa langsung lanjut
         if ($request->input('from') === 'ringkasan') {
@@ -292,7 +315,9 @@ class PetugasReportController extends Controller
      */
     private function unitQuery()
     {
-        return Report::query()->where('district', config('demo.unit.district'));
+        // Akun petugas demo menerima laporan dari semua kecamatan, supaya setiap laporan (termasuk yang dinilai
+        // relawan dan laporan baru juri dari kecamatan mana pun) pasti sampai ke tahap Cek laporan.
+        return Report::query();
     }
 
     /**
@@ -321,10 +346,14 @@ class PetugasReportController extends Controller
             'code' => $report->code,
             'category' => $report->category,
             'kelurahan' => $report->kelurahan ?? $report->district,
+            'district' => $report->district,
             'address' => $report->address,
             'landmark' => $report->landmark,
             'description' => $report->description ?? '',
             'reported_at' => $report->created_at->toDateTimeString(),
+            'completed_at' => $report->completed_at?->toDateTimeString(),
+            'deadline' => $report->deadlineLabel(),
+            'overdue' => $report->isOverdue(),
             'reported_label' => $report->created_at->locale('id')->translatedFormat('j M, H.i'),
             'supports' => $report->supports_count,
             'status' => $report->status,

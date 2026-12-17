@@ -23,10 +23,24 @@ test('petugas melihat daftar laporan dengan tanda kemungkinan duplikat', functio
 });
 
 test('daftar laporan bisa disaring berdasarkan langkah', function () {
-    $this->actingAs($this->petugas)->get('/petugas/laporan?status=tuntas')
+    $this->actingAs($this->petugas)->withSession(['petugas_stage' => 4])->get('/petugas/laporan?status=tuntas')
         ->assertOk()
         ->assertSee('TN-20261201-0012')
         ->assertDontSee('TN-20261205-0021');
+});
+
+test('tahap di daftar laporan terbuka berurutan setelah aksi di tahap sebelumnya', function () {
+    $this->actingAs($this->petugas)->get('/petugas/laporan?status=diproses')
+        ->assertOk()
+        ->assertSee('Tahap itu masih terkunci')
+        ->assertSee('Tahap 2 · terkunci')
+        ->assertDontSee('/petugas/laporan?status=diverifikasi', false);
+
+    $this->post('/petugas/laporan/TN-20261205-0021/status', ['action' => 'verify', 'from' => 'list'])
+        ->assertRedirect();
+    expect(session('petugas_stage'))->toBe(2);
+
+    $this->get('/petugas/laporan?status=diverifikasi')->assertOk()->assertDontSee('Tahap itu masih terkunci')->assertSee('Tahap 3 · terkunci');
 });
 
 test('daftar laporan bisa diurutkan berdasarkan dukungan', function () {
@@ -71,6 +85,15 @@ test('petugas memverifikasi, mulai proses, lalu menandai selesai dengan foto buk
     ])->assertSessionHasNoErrors();
 
     $this->get('/petugas/laporan/TN-20261205-0021')->assertSee('Laporan tuntas');
+
+    // Tahap Selesai terbuka dan laporan yang baru selesai tampil paling atas
+    $this->get('/petugas/laporan?status=tuntas')->assertOk()
+        ->assertDontSee('Tahap itu masih terkunci')
+        ->assertSeeInOrder(['TN-20261205-0021', 'TN-20261201-0012']);
+
+    // Kembali ke Cek laporan untuk tugas berikutnya: tahap 2 sampai 4 terkunci lagi
+    $this->get('/petugas/laporan')->assertOk()->assertSee('Tahap 2 · terkunci')->assertSee('Tahap 4 · terkunci');
+    $this->get('/petugas/laporan?status=tuntas')->assertSee('Tahap itu masih terkunci');
 });
 
 test('aksi yang tidak sesuai urutan status ditolak', function () {
@@ -135,7 +158,7 @@ test('daftar laporan dibuka di tahap 1 dengan tombol valid dan tolak serta menam
 });
 
 test('tahap 2 siap diproses menampilkan tombol mulai proses dan tahap 3 sedang diproses menampilkan kirim bukti', function () {
-    $this->actingAs($this->petugas)->get('/petugas/laporan?status=diverifikasi')
+    $this->actingAs($this->petugas)->withSession(['petugas_stage' => 4])->get('/petugas/laporan?status=diverifikasi')
         ->assertOk()
         ->assertSee('TN-20261203-0011')
         ->assertSee('Mulai proses');
@@ -155,7 +178,7 @@ test('laporan ditolak menampilkan alasannya dan tombol lihat alasan', function (
 });
 
 test('laporan selesai menampilkan tombol lihat bukti', function () {
-    $this->actingAs($this->petugas)->get('/petugas/laporan?status=tuntas')
+    $this->actingAs($this->petugas)->withSession(['petugas_stage' => 4])->get('/petugas/laporan?status=tuntas')
         ->assertOk()
         ->assertSee('Ditangani petugas · ada foto bukti')
         ->assertSee('Lihat bukti');
@@ -247,4 +270,39 @@ test('data demo memberi relawan riwayat penilaian dan akurasi yang dihitung dari
 
     expect($total)->toBeGreaterThan(0)
         ->and((float) $dewi->volunteer_accuracy)->toBe(round($agreed / $total * 100, 2));
+});
+
+test('laporan yang melewati batas waktu layanan ditandai dan tercatat di statistik terbuka', function () {
+    $report = Report::where('status', 'diverifikasi')->first();
+    $report->forceFill(['created_at' => now()->subDays(5)])->save();
+
+    expect($report->fresh()->isOverdue())->toBeTrue()
+        ->and($report->fresh()->deadlineLabel())->toStartWith('Lewat batas tuntas');
+
+    $this->actingAs($this->petugas)->withSession(['petugas_stage' => 4])
+        ->get('/petugas/laporan?status=diverifikasi')
+        ->assertOk()
+        ->assertSee('Lewat batas tuntas');
+
+    $this->actingAs($this->petugas)->get('/petugas/laporan/'.$report->code)
+        ->assertOk()
+        ->assertSee('batas layanan: dicek 24 jam, tuntas 3 hari');
+
+    auth()->logout();
+    $this->get('/statistik')
+        ->assertOk()
+        ->assertSee('Tuntas tepat waktu')
+        ->assertSee('Lewat batas waktu')
+        ->assertSee('Rapor kinerja per kecamatan');
+});
+
+test('laporan baru masih dalam batas waktu dan laporan tuntas menunjukkan ketepatan waktunya', function () {
+    $fresh = Report::factory()->create(['status' => 'menunggu', 'created_at' => now()->subHours(2)]);
+    expect($fresh->isOverdue())->toBeFalse()
+        ->and($fresh->deadlineLabel())->toStartWith('Target dicek');
+
+    $done = Report::where('status', 'tuntas')->first();
+    $done->forceFill(['created_at' => now()->subDays(2), 'completed_at' => now()->subDay()])->save();
+    expect($done->fresh()->finishedOnTime())->toBeTrue()
+        ->and($done->fresh()->deadline())->toBeNull();
 });

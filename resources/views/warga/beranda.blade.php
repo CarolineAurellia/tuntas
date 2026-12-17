@@ -64,7 +64,7 @@
                                     <span class="chip-dark">+{{ $weeklyPoints }} minggu ini</span>
                                 @endif
                             </div>
-                            <div class="display-num text-white" style="font-size: 2.25rem; line-height: 1;"><x-count-up :value="$user->points ?? 0" /></div>
+                            <div class="display-num text-white" style="font-size: 2.25rem; line-height: 1;"><x-count-up :value="$user->points ?? 0" data-count-once="saldo-{{ $user->id }}" /></div>
                         </div>
                         <span class="points-coin"><i class="ph-bold ph-coins"></i></span>
                     </div>

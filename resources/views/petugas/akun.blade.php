@@ -28,7 +28,7 @@
                     </div>
                     <dl class="officer-meta mb-0">
                         <div><dt>Unit</dt><dd>{{ $unit }}</dd></div>
-                        <div><dt>Wilayah</dt><dd>Kecamatan {{ config('demo.unit.district') }}</dd></div>
+                        <div><dt>Wilayah</dt><dd>Semua kecamatan (akun demo)</dd></div>
                     </dl>
                 </section>
 

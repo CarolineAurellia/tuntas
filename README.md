@@ -4,6 +4,19 @@ Lapor sampah liar di jalan atau taman, lalu pantau laporannya sampai benar-benar
 
 **Coba langsung:** https://tuntas.net
 
+## Sub-tema dan SDG
+
+**Sub-Tema 1 — Smart Governance & Public Service** · SDG 16.6 (lembaga yang efektif, akuntabel, dan transparan) dan SDG 16.7 (pengambilan keputusan yang partisipatif).
+
+Tuntas adalah layanan pengaduan publik untuk kebersihan Kota Semarang. Sampah liar adalah contoh layanannya; yang dibangun adalah cara agar laporan warga ditangani secara transparan, akuntabel, dan efisien.
+
+| Prinsip tata kelola | Yang dilakukan Tuntas |
+|---|---|
+| **Transparan** | Pelapor memantau status laporannya tahap demi tahap. Peta, statistik penanganan (waktu respons, waktu penanganan, persentase tuntas per kecamatan), dan alasan laporan yang ditolak terbuka untuk umum tanpa login. |
+| **Akuntabel** | Petugas tidak bisa menandai laporan selesai tanpa foto bukti. Setiap perubahan status mencatat nama petugas dan waktunya. Laporan yang ditolak wajib punya alasan yang bisa dibaca pelapor. |
+| **Efisien** | Relawan menyaring laporan baru sebelum sampai ke petugas. Laporan ganda cukup didukung, tidak perlu dilaporkan ulang, dan laporan dengan banyak dukungan ditandai Prioritas. Petugas langsung mendapat rute ke lokasi. |
+| **Partisipatif** | Warga melapor, mendukung laporan warga lain, mendaftar sebagai relawan, dan mendapat poin untuk laporan yang valid. |
+
 ## Akun demo
 
 Semua akun demo memakai kata sandi `password`. Masuk lewat halaman **Masuk** dengan email berikut.

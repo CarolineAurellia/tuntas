@@ -62,6 +62,11 @@ class Report extends Model
     /** Hanya laporan yang sudah diverifikasi dan belum dikerjakan yang bisa didukung warga lain. */
     public const SUPPORTABLE_STATUSES = ['diverifikasi'];
 
+    /** Batas waktu layanan: laporan dicek petugas paling lambat 24 jam, tuntas paling lambat 3 hari sejak dilaporkan. */
+    public const SLA_CHECK_HOURS = 24;
+
+    public const SLA_DONE_DAYS = 3;
+
     /** 16 kecamatan Kota Semarang. */
     public const DISTRICTS = [
         'Banyumanik', 'Candisari', 'Gajahmungkur', 'Gayamsari', 'Genuk', 'Gunungpati', 'Mijen', 'Ngaliyan',
@@ -187,6 +192,12 @@ class Report extends Model
             return asset('images/'.substr($path, 5));
         }
 
+        // File hilang dari disk: tampilkan ikon pengganti, bukan kotak kosong
+        $file = \App\Http\Controllers\ReportController::photoPath($path);
+        if ($file !== null && ! is_file($file)) {
+            return null;
+        }
+
         return route('laporan.foto', ['report' => $this->code, 'kind' => $kind]);
     }
 
@@ -201,6 +212,48 @@ class Report extends Model
     /**
      * Warga lain boleh mendukung laporan yang masih berjalan, bukan laporannya sendiri.
      */
+    /**
+     * Batas waktu tahap yang sedang berjalan: dicek (Menunggu dicek) atau tuntas (Diverifikasi, Diproses).
+     * Null untuk laporan yang sudah selesai atau ditolak.
+     */
+    public function deadline(): ?\Carbon\CarbonInterface
+    {
+        return match ($this->status) {
+            'menunggu' => $this->created_at->copy()->addHours(self::SLA_CHECK_HOURS),
+            'diverifikasi', 'diproses' => $this->created_at->copy()->addDays(self::SLA_DONE_DAYS),
+            default => null,
+        };
+    }
+
+    public function isOverdue(): bool
+    {
+        return $this->deadline()?->isPast() ?? false;
+    }
+
+    /** Untuk laporan tuntas: apakah selesai dalam batas waktu. Null jika belum tuntas. */
+    public function finishedOnTime(): ?bool
+    {
+        if ($this->status !== 'tuntas' || $this->completed_at === null) {
+            return null;
+        }
+
+        return $this->completed_at->lte($this->created_at->copy()->addDays(self::SLA_DONE_DAYS));
+    }
+
+    /** Keterangan batas waktu untuk ditampilkan, misalnya "Target tuntas 19 Des, 16.56" atau "Lewat batas 2 hari". */
+    public function deadlineLabel(): ?string
+    {
+        $deadline = $this->deadline();
+        if ($deadline === null) {
+            return null;
+        }
+        $what = $this->status === 'menunggu' ? 'dicek' : 'tuntas';
+
+        return $deadline->isPast()
+            ? 'Lewat batas '.$what.' '.$deadline->locale('id')->diffForHumans(now(), ['syntax' => \Carbon\CarbonInterface::DIFF_ABSOLUTE, 'parts' => 1])
+            : 'Target '.$what.' '.$deadline->locale('id')->translatedFormat('j M, H.i');
+    }
+
     public function canBeSupportedBy(User $user): bool
     {
         return $this->user_id !== $user->id && in_array($this->status, self::SUPPORTABLE_STATUSES, true);

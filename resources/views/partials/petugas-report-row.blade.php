@@ -19,6 +19,9 @@
                 @if ($report['supports'] >= 5 && in_array($report['status'], ['menunggu', 'diverifikasi', 'diproses'], true))
                     <span class="badge-status badge-butter py-0 px-2"><i class="ph-bold ph-fire"></i>Prioritas</span>
                 @endif
+                @if ($report['overdue'] ?? false)
+                    <span class="badge-status badge-late py-0 px-2" title="Batas layanan: dicek 24 jam, tuntas 3 hari sejak dilaporkan"><i class="ph-bold ph-warning-circle"></i>{{ $report['deadline'] }}</span>
+                @endif
             </span>
 
             <span class="officer-title">
