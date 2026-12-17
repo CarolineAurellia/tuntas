@@ -198,7 +198,8 @@ class Report extends Model
             return null;
         }
 
-        return route('laporan.foto', ['report' => $this->code, 'kind' => $kind]);
+        // ?v= berubah setiap kali file foto berganti, supaya browser tidak memakai foto lama dari cache
+        return route('laporan.foto', ['report' => $this->code, 'kind' => $kind, 'v' => substr(md5($path), 0, 8)]);
     }
 
     /**

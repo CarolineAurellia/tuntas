@@ -52,6 +52,13 @@
             </div>
         @endif
 
+        {{-- Muncul saat warga memilih "Ya, sama" untuk laporan yang belum bisa didukung --}}
+        <div id="sameSpotNotice" class="alert rounded-4 d-flex align-items-center gap-2 border-0 bg-mint text-primary fw-semibold d-none" role="status">
+            <i class="ph-bold ph-check-circle"></i>
+            <span class="flex-grow-1" data-notice-text></span>
+            <a href="{{ route('warga.beranda') }}" class="btn btn-sm btn-outline-primary flex-shrink-0">Ke beranda</a>
+        </div>
+
         <form id="reportForm" action="{{ route('warga.lapor.store') }}" method="POST" enctype="multipart/form-data" data-validate @class(['d-none' => $createdReport])>
             @csrf
             <input type="hidden" name="ai_category" id="aiCategoryInput">
@@ -452,6 +459,7 @@
 
                     <div class="d-flex flex-column gap-2">
                         <button type="button" class="btn btn-primary" id="supportExisting"><i class="ph-bold ph-hand-heart"></i>Ya, sama. Dukung laporan ini</button>
+                        <p class="text-caption text-secondary text-center mb-0" id="dupSameNote"></p>
                         <a href="#" class="btn btn-primary d-none" id="openMine"><i class="ph-bold ph-eye"></i>Lihat laporan saya</a>
                         <button type="button" class="btn btn-outline-primary" id="sendAnyway">Bukan titik yang sama, tetap kirim laporan saya</button>
                     </div>
@@ -965,19 +973,35 @@
                 document.getElementById('dupSupports').textContent = item.supports;
                 document.getElementById('dupLink').href = item.url;
 
+                // Tombol "Sama" selalu bisa ditekan:
+                // - masih bisa didukung: dukung laporan itu
+                // - sudah ditangani petugas atau sudah Anda dukung: laporan Anda tidak dikirim
                 const supportButton = document.getElementById('supportExisting');
-                supportButton.disabled = item.mine || item.supported || !item.can_support;
+                supportButton.disabled = item.mine;
+                supportButton.dataset.mode = item.can_support && !item.supported ? 'support' : 'skip';
                 document.getElementById('openMine').classList.toggle('d-none', !item.mine);
-                document.getElementById('openMine').href = item.url;
+                document.getElementById('openMine').href = item.url || '#';
                 supportButton.classList.toggle('d-none', item.mine);
                 supportButton.innerHTML = item.mine
                     ? '<i class="ph-bold ph-info"></i>Ini laporan Anda sendiri'
+                    : (supportButton.dataset.mode === 'support'
+                        ? '<i class="ph-bold ph-hand-heart"></i>Ya, sama. Dukung laporan ini'
+                        : '<i class="ph-bold ph-check-circle"></i>Ya, sama. Tidak usah kirim laporan saya');
+                document.getElementById('dupSameNote').textContent = item.mine || supportButton.dataset.mode === 'support'
+                    ? ''
                     : (item.supported
-                        ? '<i class="ph-bold ph-check-circle"></i>Sudah Anda dukung'
-                        : (item.can_support
-                            ? '<i class="ph-bold ph-hand-heart"></i>Ya, sama. Dukung laporan ini'
-                            : '<i class="ph-bold ph-info"></i>' + (item.status === 'menunggu' ? 'Sama, tetapi belum diverifikasi petugas' : 'Sama, dan sudah ditangani petugas')));
+                        ? 'Anda sudah mendukung laporan ini.'
+                        : 'Laporan ini sudah ditangani petugas, jadi tidak perlu dilaporkan lagi.');
                 duplicateModal.show();
+            }
+
+            // "Sama" untuk laporan yang tidak bisa didukung: laporan tidak dikirim, warga diberi tahu nomornya
+            function skipSameSpot(item) {
+                duplicateModal.hide();
+                const notice = document.getElementById('sameSpotNotice');
+                notice.querySelector('[data-notice-text]').textContent = 'Laporan Anda tidak dikirim karena titik ini sudah dilaporkan (' + item.code + ') dan sudah ditangani petugas.';
+                notice.classList.remove('d-none');
+                notice.scrollIntoView({ behavior: 'smooth', block: 'center' });
             }
 
             form.addEventListener('submit', function (event) {
@@ -1051,6 +1075,10 @@
 
             document.getElementById('supportExisting').addEventListener('click', function () {
                 const button = this;
+                if (button.dataset.mode === 'skip') {
+                    skipSameSpot(duplicateCandidate);
+                    return;
+                }
                 button.disabled = true;
                 postJson(duplicateCandidate.support_url)
                     .then(function (result) {

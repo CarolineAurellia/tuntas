@@ -23,30 +23,56 @@ test('petugas melihat daftar laporan dengan tanda kemungkinan duplikat', functio
 });
 
 test('daftar laporan bisa disaring berdasarkan langkah', function () {
-    $this->actingAs($this->petugas)->withSession(['petugas_stage' => 4])->get('/petugas/laporan?status=tuntas')
+    $this->actingAs($this->petugas)->get('/petugas/laporan?status=tuntas')
         ->assertOk()
         ->assertSee('TN-20261201-0012')
         ->assertDontSee('TN-20261205-0021');
 });
 
-test('tahap di daftar laporan terbuka berurutan setelah aksi di tahap sebelumnya', function () {
+test('keempat tahap di daftar laporan selalu terbuka tanpa kunci', function () {
     $this->actingAs($this->petugas)->get('/petugas/laporan?status=diproses')
         ->assertOk()
-        ->assertSee('Tahap itu masih terkunci')
-        ->assertSee('Tahap 2 · terkunci')
-        ->assertDontSee('/petugas/laporan?status=diverifikasi', false);
-
-    $this->post('/petugas/laporan/TN-20261205-0021/status', ['action' => 'verify', 'from' => 'list'])
-        ->assertRedirect();
-    expect(session('petugas_stage'))->toBe(2);
-
-    $this->get('/petugas/laporan?status=diverifikasi')->assertOk()->assertDontSee('Tahap itu masih terkunci')->assertSee('Tahap 3 · terkunci');
+        ->assertDontSee('terkunci')
+        ->assertSee('/petugas/laporan?status=diverifikasi', false)
+        ->assertSee('/petugas/laporan?status=tuntas', false);
 });
 
 test('daftar laporan bisa diurutkan berdasarkan dukungan', function () {
     $this->actingAs($this->petugas)->get('/petugas/laporan?status=menunggu&urut=dukungan')
         ->assertOk()
         ->assertSeeInOrder(['TN-20261204-0009', 'TN-20261205-0021', 'TN-20261204-0016']);
+});
+
+test('ringkasan dan daftar laporan menampilkan saran relawan layak atau tidak layak', function () {
+    $relawan = User::where('email', 'relawan@tuntas.test')->first();
+    $layak = Report::factory()->create(['status' => 'menunggu']);
+    $tidak = Report::factory()->create(['status' => 'menunggu']);
+    $layak->volunteerReviews()->create(['user_id' => $relawan->id, 'verdict' => 'layak']);
+    $tidak->volunteerReviews()->create(['user_id' => $relawan->id, 'verdict' => 'tidak_layak', 'reason' => 'bukan_publik']);
+
+    foreach (['/petugas/ringkasan', '/petugas/laporan'] as $page) {
+        $this->actingAs($this->petugas)->get($page)->assertOk()
+            ->assertSee('Relawan: Layak')
+            ->assertSee('Relawan: Tidak layak')
+            ->assertSee('Belum dinilai relawan');
+    }
+});
+
+test('daftar laporan bisa diurutkan dari yang terlama', function () {
+    $this->actingAs($this->petugas)->get('/petugas/laporan?status=menunggu&urut=terlama')
+        ->assertOk()
+        ->assertSee('<option value="terlama" selected', false)
+        ->assertSeeInOrder(['TN-20261204-0009', 'TN-20261205-0021']);
+});
+
+test('foto kecil di daftar laporan petugas memakai foto laporan itu sendiri', function () {
+    // Dulu semua baris memakai gambar contoh yang sama, sekarang foto kiriman warga
+    $report = Report::where('code', 'TN-20261205-0021')->first();
+    $report->update(['photo_path' => 'demo/report-drain.jpg']);
+
+    $this->actingAs($this->petugas)->get('/petugas/laporan')
+        ->assertOk()
+        ->assertSee("background-image: url('".$report->photoUrl()."')", false);
 });
 
 test('detail laporan menunggu dicek menampilkan tombol valid dan tolak', function () {
@@ -86,14 +112,45 @@ test('petugas memverifikasi, mulai proses, lalu menandai selesai dengan foto buk
 
     $this->get('/petugas/laporan/TN-20261205-0021')->assertSee('Laporan tuntas');
 
-    // Tahap Selesai terbuka dan laporan yang baru selesai tampil paling atas
+    // Laporan yang baru selesai tampil paling atas di tahap Selesai
     $this->get('/petugas/laporan?status=tuntas')->assertOk()
-        ->assertDontSee('Tahap itu masih terkunci')
         ->assertSeeInOrder(['TN-20261205-0021', 'TN-20261201-0012']);
+});
 
-    // Kembali ke Cek laporan untuk tugas berikutnya: tahap 2 sampai 4 terkunci lagi
-    $this->get('/petugas/laporan')->assertOk()->assertSee('Tahap 2 · terkunci')->assertSee('Tahap 4 · terkunci');
-    $this->get('/petugas/laporan?status=tuntas')->assertSee('Tahap itu masih terkunci');
+test('foto bukti diterima dari isi file, bukan nama file, dan alamatnya berganti saat foto berganti', function () {
+    $report = Report::where('code', 'TN-20261205-0021')->first();
+    $report->update(['status' => 'diproses']);
+
+    // Foto .jfif dari Windows dan foto PNG tetap diterima selama isinya gambar
+    $this->actingAs($this->petugas)->post('/petugas/laporan/TN-20261205-0021/status', [
+        'action' => 'complete',
+        'completion_type' => 'sudah_bersih',
+        'proof' => UploadedFile::fake()->image('bukti.jfif'),
+    ])->assertSessionHasNoErrors();
+
+    $report->refresh();
+    expect($report->status)->toBe('tuntas')
+        ->and($report->photoUrl('proof'))->toContain('v='.substr(md5($report->proof_path), 0, 8));
+});
+
+test('file bukti yang bukan gambar ditolak dengan pesan yang jelas', function () {
+    Report::where('code', 'TN-20261205-0021')->update(['status' => 'diproses']);
+
+    $this->actingAs($this->petugas)->post('/petugas/laporan/TN-20261205-0021/status', [
+        'action' => 'complete',
+        'completion_type' => 'sudah_bersih',
+        'proof' => UploadedFile::fake()->create('bukti.jpg', 10, 'image/jpeg'),
+    ])->assertSessionHasErrors(['proof' => 'File bukti harus berupa foto (JPG, PNG, WebP, GIF, BMP, atau AVIF).']);
+});
+
+test('form bukti menawarkan dua pilihan: kamera dan galeri', function () {
+    Report::where('code', 'TN-20261205-0021')->update(['status' => 'diproses']);
+
+    $this->actingAs($this->petugas)->get('/petugas/laporan/TN-20261205-0021')->assertOk()
+        ->assertSee('Buka kamera')
+        ->assertSee('Pilih dari galeri')
+        ->assertSee('id="proofCamera" accept="image/*" capture="environment"', false)
+        ->assertSee('id="proof" name="proof" accept="image/*"', false);
 });
 
 test('aksi yang tidak sesuai urutan status ditolak', function () {
@@ -158,7 +215,7 @@ test('daftar laporan dibuka di tahap 1 dengan tombol valid dan tolak serta menam
 });
 
 test('tahap 2 siap diproses menampilkan tombol mulai proses dan tahap 3 sedang diproses menampilkan kirim bukti', function () {
-    $this->actingAs($this->petugas)->withSession(['petugas_stage' => 4])->get('/petugas/laporan?status=diverifikasi')
+    $this->actingAs($this->petugas)->get('/petugas/laporan?status=diverifikasi')
         ->assertOk()
         ->assertSee('TN-20261203-0011')
         ->assertSee('Mulai proses');
@@ -178,7 +235,7 @@ test('laporan ditolak menampilkan alasannya dan tombol lihat alasan', function (
 });
 
 test('laporan selesai menampilkan tombol lihat bukti', function () {
-    $this->actingAs($this->petugas)->withSession(['petugas_stage' => 4])->get('/petugas/laporan?status=tuntas')
+    $this->actingAs($this->petugas)->get('/petugas/laporan?status=tuntas')
         ->assertOk()
         ->assertSee('Ditangani petugas · ada foto bukti')
         ->assertSee('Lihat bukti');
@@ -279,7 +336,7 @@ test('laporan yang melewati batas waktu layanan ditandai dan tercatat di statist
     expect($report->fresh()->isOverdue())->toBeTrue()
         ->and($report->fresh()->deadlineLabel())->toStartWith('Lewat batas tuntas');
 
-    $this->actingAs($this->petugas)->withSession(['petugas_stage' => 4])
+    $this->actingAs($this->petugas)
         ->get('/petugas/laporan?status=diverifikasi')
         ->assertOk()
         ->assertSee('Lewat batas tuntas');

@@ -9,7 +9,7 @@
 
 <li class="officer-row status-row-{{ $report['status'] }}">
     <a href="{{ route('petugas.laporan.show', $report['code']) }}" class="officer-main">
-        <span class="officer-thumb" @if ($report['photo']) style="background-image: url('{{ asset('images/hero.jpg') }}');" @endif>
+        <span class="officer-thumb" @if ($report['photo']) style="background-image: url('{{ $report['photo'] }}');" @endif>
             @unless ($report['photo'])<i class="ph ph-image"></i>@endunless
         </span>
         <span class="min-w-0 d-flex flex-column gap-1">
@@ -59,6 +59,7 @@
 
     <div class="officer-meta">
         <x-status-badge :status="$report['status']" />
+        <x-volunteer-verdict :report="$report" />
         <span class="officer-supports {{ $report['supports'] >= 5 ? 'is-high' : '' }}" title="Jumlah dukungan warga">
             <i class="ph-bold ph-hand-heart"></i>
             <span>{{ $report['supports'] }} dukungan</span>

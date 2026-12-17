@@ -163,19 +163,25 @@ class ResidentController extends Controller
         $categories = ReportAnalysisController::CATEGORIES;
         $category = array_key_exists((string) $request->query('kategori'), $categories) ? $request->query('kategori') : '';
         $district = in_array($request->query('kecamatan'), Report::DISTRICTS, true) ? $request->query('kecamatan') : '';
-        $sort = $request->query('urut') === 'dukungan' ? 'dukungan' : 'terdekat';
+        $sort = in_array($request->query('urut'), ['terlama', 'terdekat', 'dukungan'], true) ? $request->query('urut') : 'terbaru';
 
         $tab = $request->query('tab') === 'riwayat' ? 'riwayat' : 'semua';
 
         // Tab Semua laporan: seluruh laporan publik (sudah diverifikasi, diproses, atau tuntas), termasuk milik sendiri.
+        // Laporan sendiri yang baru dikirim langsung tampil (status Menunggu dicek) tanpa menunggu petugas.
         // Hanya yang masih Diverifikasi dan bukan milik sendiri yang bisa didukung.
         $reports = $this->supportableReports($user, $origin, includeSupported: true, publicOnly: true)
             ->when($category, fn (Collection $items) => $items->where('category_key', $category))
             ->when($district, fn (Collection $items) => $items->where('district', $district))
+            // Terbaru: laporan paling baru di paling atas, apa pun statusnya
+            ->when($sort === 'terbaru', fn (Collection $items) => $items->sortByDesc('created_ts'))
+            // Terlama: laporan yang paling lama belum tertangani di atas, supaya tidak tenggelam
+            ->when($sort === 'terlama', fn (Collection $items) => $items->sortBy('created_ts'))
             ->when($sort === 'dukungan', fn (Collection $items) => $items->sortByDesc('supports'))
-            // Yang masih bisa didukung tampil lebih dulu, sisanya (sudah didukung, sedang ditangani, tuntas) di bawah
-            ->partition(fn (array $item): bool => $item['can_support'] && ! $item['supported'])
-            ->flatten(1)
+            // Terlama, terdekat & dukungan: yang masih bisa didukung tampil lebih dulu, sisanya di bawah
+            ->when($sort !== 'terbaru', fn (Collection $items) => $items
+                ->partition(fn (array $item): bool => $item['can_support'] && ! $item['supported'])
+                ->flatten(1))
             ->values();
 
         return view('warga.dukung', [
@@ -505,7 +511,12 @@ class ResidentController extends Controller
     private function supportableReports(User $user, array $origin, bool $includeSupported = false, bool $publicOnly = false): Collection
     {
         return Report::query()
-            ->whereIn('status', $publicOnly ? Report::PUBLIC_STATUSES : Report::SUPPORTABLE_STATUSES)
+            ->where(fn ($query) => $query
+                ->whereIn('status', $publicOnly ? Report::PUBLIC_STATUSES : Report::SUPPORTABLE_STATUSES)
+                // Daftar publik juga memuat laporan sendiri yang belum dicek petugas
+                ->when($publicOnly, fn ($query) => $query->orWhere(fn ($query) => $query
+                    ->where('user_id', $user->id)
+                    ->where('status', 'menunggu'))))
             ->when(! $publicOnly, fn ($query) => $query->where('user_id', '!=', $user->id))
             ->withExists(['supporters as supported' => fn ($query) => $query->whereKey($user->id)])
             ->get()
@@ -533,6 +544,7 @@ class ResidentController extends Controller
                     'lng' => $report->lng,
                     'photo' => $report->photoUrl(),
                     'time' => $report->created_at->locale('id')->diffForHumans(),
+                    'created_ts' => $report->created_at->getTimestamp(),
                     'support_url' => route('warga.laporan.support', $report->code),
                 ];
             })

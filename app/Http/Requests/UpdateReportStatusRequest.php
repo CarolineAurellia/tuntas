@@ -16,11 +16,19 @@ use Illuminate\Validation\Validator;
  */
 class UpdateReportStatusRequest extends FormRequest
 {
-    /** Jenis gambar yang diterima beserta ekstensi simpannya. */
+    /**
+     * Jenis gambar yang diterima beserta ekstensi simpannya. Diperiksa dari isi file, bukan nama file,
+     * jadi .jfif, .jpe, atau nama tanpa ekstensi tetap diterima selama isinya foto.
+     * Di browser, foto sudah diubah jadi JPG lebih dulu (public/js/proof-photo.js).
+     */
     public const ALLOWED_PROOF_TYPES = [
         'image/jpeg' => 'jpg',
         'image/png' => 'png',
         'image/webp' => 'webp',
+        'image/gif' => 'gif',
+        'image/bmp' => 'bmp',
+        'image/x-ms-bmp' => 'bmp',
+        'image/avif' => 'avif',
     ];
 
     public function authorize(): bool
@@ -41,7 +49,7 @@ class UpdateReportStatusRequest extends FormRequest
             'original_code' => [Rule::requiredIf($action === 'reject' && $this->input('reason') === 'duplikat'), 'nullable', 'string', 'max:20'],
             'note' => [Rule::requiredIf($action === 'reject' && $this->input('reason') === 'lainnya'), 'nullable', 'string', 'max:500'],
             'completion_type' => [Rule::requiredIf($action === 'complete'), 'nullable', Rule::in(array_keys(PetugasReportController::COMPLETION_TYPES))],
-            'proof' => [Rule::requiredIf($action === 'complete'), 'nullable', 'file', 'extensions:jpg,jpeg,png,webp', 'max:5120'],
+            'proof' => [Rule::requiredIf($action === 'complete'), 'nullable', 'file', 'max:10240'],
         ];
     }
 
@@ -59,7 +67,7 @@ class UpdateReportStatusRequest extends FormRequest
                 }
 
                 if (! isset(self::ALLOWED_PROOF_TYPES[$this->proofMime() ?? ''])) {
-                    $validator->errors()->add('proof', 'File bukti harus berupa foto JPG, PNG, atau WebP.');
+                    $validator->errors()->add('proof', 'File bukti harus berupa foto (JPG, PNG, WebP, GIF, BMP, atau AVIF).');
                 }
             },
         ];
@@ -90,8 +98,9 @@ class UpdateReportStatusRequest extends FormRequest
             'completion_type.required' => 'Pilih keterangan penyelesaian.',
             'proof.required' => 'Foto bukti wajib dilampirkan sebelum menyelesaikan laporan.',
             'proof.file' => 'Foto bukti gagal diunggah. Coba lagi.',
-            'proof.extensions' => 'Foto bukti harus JPG, PNG, atau WebP.',
-            'proof.max' => 'Foto bukti maksimal 5 MB.',
+            // Ditolak server sebelum sampai ke aplikasi, biasanya karena file melebihi batas unggah PHP
+            'proof.uploaded' => 'Foto bukti gagal terkirim, kemungkinan ukurannya terlalu besar. Ambil ulang foto atau pilih foto lain.',
+            'proof.max' => 'Foto bukti maksimal 10 MB.',
         ];
     }
 }

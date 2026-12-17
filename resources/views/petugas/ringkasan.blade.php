@@ -114,6 +114,9 @@
                                         <x-status-badge :status="$report['status']" />
                                     </span>
                                     <span class="queue-title">{{ $categoryNames[$report['category']] }}</span>
+                                    @if ($report['volunteer_reviews'] || $report['status'] === 'menunggu')
+                                        <span><x-volunteer-verdict :report="$report" /></span>
+                                    @endif
                                     <span class="d-flex align-items-center gap-3 text-caption text-secondary min-w-0">
                                         <span class="officer-supports {{ $report['supports'] >= 5 ? 'is-high' : '' }} flex-shrink-0"><i class="ph-bold ph-hand-heart"></i>{{ $report['supports'] }} dukungan</span>
                                         @if ($report['duplicate_of'] && $report['status'] === 'menunggu')
@@ -160,6 +163,10 @@
                                 <div class="small mt-1" style="color: var(--tn-ink);">“{{ $report['description'] }}”</div>
                                 <div class="text-caption fw-semibold mt-1" style="color: var(--tn-primary);">{{ $report['supports'] }} dukungan · dilaporkan {{ '@'.$report['reporter']['username'] }}</div>
                             </div>
+
+                            @if ($report['volunteer_reviews'] || $isWaiting)
+                                <div><x-volunteer-verdict :report="$report" /></div>
+                            @endif
 
                             @if ($report['duplicate_of'] && $isWaiting)
                                 <div class="dup-flag small">

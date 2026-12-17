@@ -142,6 +142,8 @@ h3, .h3 { font-size: 1rem; line-height: 1.375; }
 .status-tuntas      { background: #E9F7C4; color: #064E44; }
 .status-ditolak     { background: #FDE7E5; color: #A32018; }
 .badge-butter       { background: #FFEFA8; color: #4A3A00; }
+.verdict-layak      { background: #E9F7C4; color: #064E44; }
+.verdict-tidak      { background: #FDE7E5; color: #A32018; }
 .badge-primary      { background: var(--tn-primary); color: #FFFFFF; }
 
 /* ===== Navigasi bawah (HP) ===== */
@@ -988,6 +990,7 @@ p, .small { text-wrap: pretty; }
 
 .filter-bar { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
 .filter-bar .filter-search { grid-column: 1 / -1; position: relative; }
+.filter-search { position: relative; }
 .filter-search i { position: absolute; left: .875rem; top: 50%; transform: translateY(-50%); color: var(--tn-ink-secondary); pointer-events: none; }
 .filter-search .form-control { padding-left: 2.5rem; }
 @media (min-width: 992px) {
@@ -1025,7 +1028,9 @@ p, .small { text-wrap: pretty; }
 .check-list i { color: var(--tn-primary); margin-right: .25rem; }
 .result-box { display: flex; gap: .625rem; padding: .875rem 1rem; border-radius: 1rem; }
 .result-box > i { font-size: 1.25rem; flex-shrink: 0; }
-.proof-drop { min-height: 10rem; }
+.proof-drop { position: relative; min-height: 10rem; cursor: default; }
+.proof-drop.is-busy .photo-drop-empty { visibility: hidden; }
+.proof-busy { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: .5rem; font-weight: 600; color: var(--tn-primary); }
 
 .audit-list li { position: relative; padding-left: 1.5rem; padding-bottom: 1rem; }
 .audit-list li:last-child { padding-bottom: 0; }

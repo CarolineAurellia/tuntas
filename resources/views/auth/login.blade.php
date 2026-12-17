@@ -14,6 +14,13 @@
 
             <!-- Kartu Formulir Login -->
             <div class="card bg-white p-4 shadow-sm mb-4" style="border: 1px solid var(--tn-line);">
+                {{-- Pesan setelah ganti password atau hapus akun --}}
+                @if (session('status'))
+                    <div class="d-flex align-items-start gap-2 rounded-4 px-3 py-2 mb-3 status-tuntas small fw-semibold" role="status">
+                        <i class="ph-bold ph-check-circle mt-1"></i><span>{{ session('status') }}</span>
+                    </div>
+                @endif
+
                 <form id="formLogin" action="{{ route('login') }}" method="POST" data-validate>
                     @csrf
                     
@@ -45,7 +52,7 @@
                         <div class="d-flex justify-content-between align-items-center mb-1">
                             <label for="password" class="form-label mb-0">Password</label>
                             <!-- Link Lupa Password -->
-                            <a href="/lupa-password" class="small text-decoration-none" style="color: var(--tn-primary); font-weight: 500;">
+                            <a href="{{ route('password.request') }}" class="small text-decoration-none" style="color: var(--tn-primary); font-weight: 500;">
                                 Lupa password?
                             </a>
                         </div>

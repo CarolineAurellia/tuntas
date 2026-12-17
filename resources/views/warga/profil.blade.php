@@ -7,6 +7,8 @@
     $openPassword = $passwordErrors->any();
     $photoErrors = $errors->getBag('photo');
     $hasPhoto = $user->avatarUrl() !== null;
+    $deleteErrors = $errors->getBag('deleteAccount');
+    $isDemo = $user->isDemoAccount();
 @endphp
 
 @section('content')
@@ -189,14 +191,78 @@
                                 </button>
                             </form>
                         </li>
+                        <li class="p-0">
+                            <button type="button" class="settings-link text-danger" data-bs-toggle="modal" data-bs-target="#deleteAccountModal">
+                                <span class="settings-icon is-danger"><i class="ph ph-trash"></i></span>
+                                <span class="d-flex flex-column lh-sm text-start">
+                                    <span>Hapus akun</span>
+                                    <span class="text-caption text-secondary fw-normal">Data diri dihapus permanen, tidak bisa dibatalkan</span>
+                                </span>
+                            </button>
+                        </li>
                     </ul>
                 </section>
             </div>
         </div>
     </div>
+
+    {{-- Hapus akun: konfirmasi password + ketik HAPUS (ProfileController::destroy) --}}
+    <div class="modal fade" id="deleteAccountModal" tabindex="-1" aria-labelledby="deleteAccountTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form method="POST" action="{{ route('warga.profil.destroy') }}" class="modal-content rounded-5 border-0" data-validate novalidate>
+                @csrf
+                @method('DELETE')
+                <div class="modal-header border-0 pb-0">
+                    <h2 class="dash-title text-danger mb-0" id="deleteAccountTitle"><i class="ph-bold ph-warning"></i> Hapus akun?</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+                <div class="modal-body">
+                    @if ($isDemo)
+                        <div class="dev-note">Ini akun demo untuk juri, jadi tidak bisa dihapus. Coba fitur ini dengan akun yang Anda daftarkan sendiri.</div>
+                    @else
+                        <p class="small mb-2" style="color: var(--tn-ink);">Yang terjadi jika akun dihapus:</p>
+                        <ul class="small text-secondary ps-3 mb-3">
+                            <li>Nama, email, NIK, tanggal lahir, dan foto profil dihapus permanen.</li>
+                            <li>Poin <strong>{{ number_format($user->points, 0, ',', '.') }}</strong>, gelar, dan riwayat hadiah hilang. Klaim hadiah yang belum diambil dibatalkan.</li>
+                            <li>Laporan yang belum dicek petugas ikut dihapus. Laporan yang sudah diverifikasi tetap ada tanpa nama Anda, supaya petugas bisa menuntaskannya.</li>
+                            <li>Anda bisa mendaftar lagi dengan email yang sama, mulai dari nol.</li>
+                        </ul>
+
+                        <div class="mb-3">
+                            <label for="delete_password" class="form-label">Password Anda</label>
+                            <input type="password" id="delete_password" name="password" class="form-control {{ $deleteErrors->has('password') ? 'is-invalid' : '' }}" autocomplete="current-password" required data-msg="Masukkan password untuk menghapus akun.">
+                            @if ($deleteErrors->has('password'))
+                                <div class="field-error"><i class="ph-bold ph-warning-circle"></i><span>{{ $deleteErrors->first('password') }}</span></div>
+                            @endif
+                        </div>
+                        <div>
+                            <label for="delete_confirm" class="form-label">Ketik <strong>HAPUS</strong> untuk konfirmasi</label>
+                            <input type="text" id="delete_confirm" name="confirm" class="form-control {{ $deleteErrors->has('confirm') ? 'is-invalid' : '' }}" autocomplete="off" required pattern="HAPUS" data-msg="Ketik HAPUS dengan huruf besar.">
+                            @if ($deleteErrors->has('confirm'))
+                                <div class="field-error"><i class="ph-bold ph-warning-circle"></i><span>{{ $deleteErrors->first('confirm') }}</span></div>
+                            @endif
+                        </div>
+                    @endif
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-outline-primary" data-bs-dismiss="modal">Batal</button>
+                    @unless ($isDemo)
+                        <button type="submit" class="btn btn-danger"><i class="ph-bold ph-trash"></i>Hapus akun saya</button>
+                    @endunless
+                </div>
+            </form>
+        </div>
+    </div>
 @endsection
 
 @push('scripts')
+    @if ($deleteErrors->any())
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('deleteAccountModal')).show();
+            });
+        </script>
+    @endif
     <script src="{{ asset('js/form-validation.js') }}?v={{ filemtime(public_path('js/form-validation.js')) }}"></script>
     <script>
         // Foto profil: pratinjau langsung lalu otomatis terunggah, tanpa tombol simpan

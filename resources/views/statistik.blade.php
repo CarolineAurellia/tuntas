@@ -65,7 +65,7 @@
 @section('content')
     <div class="{{ $isResident ? 'app-content' : 'container py-4 py-lg-5' }}">
         <header class="mb-3 mb-lg-4">
-            <div class="eyebrow mb-2">Statistik terbuka · SDG 16.6 transparansi layanan publik</div>
+            <div class="eyebrow mb-2">Statistik terbuka · Transparansi layanan publik</div>
             <h1 class="page-title mb-1">Statistik penanganan</h1>
             <p class="text-secondary mb-0" style="max-width: 44rem;">Data ini terbuka untuk umum, termasuk laporan yang ditolak beserta alasannya. Laporan yang belum diperiksa tidak dihitung.</p>
         </header>

@@ -88,6 +88,25 @@ test('cek ganda mengenali titik yang hampir berimpit walau kategorinya berbeda',
         ->assertJsonPath('reports.0.match', 'titik');
 });
 
+test('cek ganda tidak menampilkan laporan warga lain yang belum diverifikasi petugas', function () {
+    $waiting = Report::factory()->for($this->siti)->create(['category' => 'tumpukan_liar', 'lat' => -6.99, 'lng' => 110.42]);
+    $check = fn () => $this->actingAs($this->budi)->postJson('/lapor/cek', ['latitude' => -6.99, 'longitude' => 110.42, 'category' => 'tumpukan_liar']);
+
+    // Belum bisa dibuka atau didukung, jadi tidak ditampilkan; laporan Budi langsung terkirim
+    $check()->assertOk()->assertJsonCount(0, 'reports');
+
+    // Laporan milik sendiri yang masih menunggu tetap diingatkan
+    $this->actingAs($this->siti)->postJson('/lapor/cek', ['latitude' => -6.99, 'longitude' => 110.42, 'category' => 'tumpukan_liar'])
+        ->assertJsonPath('reports.0.code', $waiting->code)
+        ->assertJsonPath('reports.0.mine', true);
+
+    // Setelah diverifikasi, muncul dan bisa didukung dengan tautan detail yang bisa dibuka
+    $waiting->update(['status' => 'diverifikasi', 'verified_at' => now()]);
+    $check()->assertJsonPath('reports.0.code', $waiting->code)
+        ->assertJsonPath('reports.0.can_support', true)
+        ->assertJsonPath('reports.0.url', route('warga.laporan.show', $waiting->code));
+});
+
 test('cek ganda mengenali foto yang sama persis walau titiknya jauh', function () {
     $hash = sha1('foto-yang-sama');
     $existing = Report::factory()->verified()->for($this->siti)->create(['lat' => -7.05, 'lng' => 110.40, 'photo_hash' => $hash]);
@@ -147,6 +166,37 @@ test('hanya laporan yang sudah diverifikasi yang bisa didukung', function () {
         ->assertDontSee(route('warga.laporan.support', $processing->code))
         ->assertSee('Sedang ditangani')
         ->assertDontSee($waiting->code);
+});
+
+test('laporan sendiri yang baru dikirim langsung tampil paling atas di bantu dukung', function () {
+    $older = Report::factory()->verified()->for($this->siti)->create(['created_at' => now()->subDays(2)]);
+    $mine = Report::factory()->for($this->budi)->create();
+    $othersWaiting = Report::factory()->for($this->siti)->create();
+
+    // Urutan bawaan Terbaru: laporan sendiri yang masih menunggu dicek ada di paling atas
+    $this->actingAs($this->budi)->get('/dukung')->assertOk()
+        ->assertSee('Laporan Anda')
+        ->assertSeeInOrder([route('warga.laporan.show', $mine->code), route('warga.laporan.show', $older->code)])
+        // Laporan warga lain yang belum dicek petugas tetap tidak tampil
+        ->assertDontSee($othersWaiting->code);
+});
+
+test('bantu dukung bisa diurutkan dari yang terbaru atau terlama dibuat', function () {
+    $old = Report::factory()->verified()->for($this->siti)->create(['created_at' => now()->subDays(3)]);
+    $new = Report::factory()->verified()->for($this->siti)->create(['created_at' => now()->subHour()]);
+
+    $this->actingAs($this->budi)->get('/dukung?urut=terbaru')->assertOk()
+        ->assertSee('<option value="terbaru" selected', false)
+        ->assertSeeInOrder([route('warga.laporan.show', $new->code), route('warga.laporan.show', $old->code)]);
+});
+
+test('bantu dukung bisa diurutkan dari yang terlama supaya laporan lama tidak tenggelam', function () {
+    $old = Report::factory()->verified()->for($this->siti)->create(['created_at' => now()->subDays(5)]);
+    $new = Report::factory()->verified()->for($this->siti)->create(['created_at' => now()->subHour()]);
+
+    $this->actingAs($this->budi)->get('/dukung?urut=terlama')->assertOk()
+        ->assertSee('<option value="terlama" selected', false)
+        ->assertSeeInOrder([route('warga.laporan.show', $old->code), route('warga.laporan.show', $new->code)]);
 });
 
 test('warga tidak bisa mendukung laporannya sendiri', function () {

@@ -24,6 +24,9 @@ class ReportController extends Controller
     /** Ekstensi simpan foto berdasarkan isi gambarnya. */
     private const EXTENSIONS = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
 
+    /** Jenis isi saat menyajikan foto, termasuk format tambahan foto bukti petugas. */
+    private const CONTENT_TYPES = self::EXTENSIONS + ['image/gif' => 'gif', 'image/bmp' => 'bmp', 'image/avif' => 'avif'];
+
     /**
      * Form lapor. Setelah terkirim, halaman yang sama menampilkan layar sukses.
      */
@@ -50,7 +53,7 @@ class ReportController extends Controller
                 'description' => $report->description,
                 'district' => $report->district,
                 'photo' => $report->photoUrl(),
-                'time' => $report->created_at->diffForHumans(),
+                'time' => $report->created_at->locale('id')->diffForHumans(),
                 'supports' => $report->supports_count,
                 'status' => $report->status,
                 'support_url' => route('warga.laporan.support', $report->code),
@@ -111,30 +114,47 @@ class ReportController extends Controller
         ]);
 
         $user = $request->user();
+        // Laporan warga lain yang belum diverifikasi petugas tidak ditampilkan: belum bisa dibuka atau didukung,
+        // jadi warga cukup mengirim laporannya (petugas tetap melihat tanda kemungkinan duplikat).
         $reports = Report::nearbyDuplicates((float) $data['latitude'], (float) $data['longitude'], $data['category'], $data['photo_hash'] ?? null)
+            ->reject(fn (Report $report): bool => $report->status === 'menunggu' && $report->user_id !== $user->id)
             ->load('supporters:id')
             ->take(3);
 
         return response()->json([
-            'reports' => $reports->map(fn (Report $report): array => [
-                'code' => $report->code,
-                'category' => $report->categoryName(),
-                'status' => $report->status,
-                'address' => $report->address,
-                'landmark' => $report->landmark,
-                'description' => $report->description,
-                'photo' => $report->photoUrl(),
-                'distance' => $report->distance,
-                'match' => $report->match,
-                'time' => $report->created_at->diffForHumans(),
-                'supports' => $report->supports_count,
-                'mine' => $report->user_id === $user->id,
-                'supported' => $report->supporters->contains('id', $user->id),
-                'can_support' => $report->canBeSupportedBy($user),
-                'url' => route('warga.laporan.show', $report->code),
-                'support_url' => route('warga.laporan.support', $report->code),
-            ])->values(),
+            'reports' => $reports->map(fn (Report $report): array => $this->duplicateItem($report, $user))->values(),
         ]);
+    }
+
+    /**
+     * Satu kandidat laporan ganda untuk modal di halaman Lapor.
+     *
+     * Isinya hanya laporan sendiri atau yang sudah publik, jadi detailnya selalu bisa dibuka.
+     *
+     * @return array<string, mixed>
+     */
+    private function duplicateItem(Report $report, User $user): array
+    {
+        $mine = $report->user_id === $user->id;
+
+        return [
+            'code' => $report->code,
+            'category' => $report->categoryName(),
+            'status' => $report->status,
+            'address' => $report->address,
+            'landmark' => $report->landmark,
+            'description' => $report->description,
+            'photo' => $report->photoUrl(),
+            'distance' => $report->distance,
+            'match' => $report->match,
+            'time' => $report->created_at->locale('id')->diffForHumans(),
+            'supports' => $report->supports_count,
+            'mine' => $mine,
+            'supported' => $report->supporters->contains('id', $user->id),
+            'can_support' => $report->canBeSupportedBy($user),
+            'url' => route('warga.laporan.show', $report->code),
+            'support_url' => route('warga.laporan.support', $report->code),
+        ];
     }
 
     /**
@@ -225,8 +245,10 @@ class ReportController extends Controller
         abort_unless($path && is_file($path), 404);
 
         $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
-        $type = array_search($extension, self::EXTENSIONS, true) ?: 'image/jpeg';
+        $type = array_search($extension, self::CONTENT_TYPES, true) ?: 'image/jpeg';
 
+        // Alamat foto memuat ?v= dari nama file (Report::photoUrl), jadi foto baru selalu punya alamat baru
+        // dan cache browser tidak lagi menampilkan foto lama
         return response()->file($path, ['Content-Type' => $type, 'Cache-Control' => 'private, max-age=86400']);
     }
 

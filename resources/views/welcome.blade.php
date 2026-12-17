@@ -25,7 +25,7 @@
     <section class="hero-photo" @if ($heroImage) style="--hero-image: url('{{ $heroImage }}');" @endif>
         <div class="container hero-photo-inner">
             <div class="col-lg-7 px-0">
-                <span class="hero-theme-chip mb-3"><i class="ph-bold ph-bank"></i>Layanan publik · Sub-Tema 1 Smart Governance · SDG 16</span>
+                <span class="hero-theme-chip mb-3"><i class="ph-bold ph-bank"></i>Layanan publik · Kebersihan Kota Semarang</span>
                 {{-- Judul bergerak: kata muncul bergantian, lokasi diketik ulang, kata "tuntas" digaris bawah --}}
                 <h1 class="display-num hero-headline mb-3" aria-label="Laporkan sampah di sekitar Anda, pantau hingga tuntas">
                     <span aria-hidden="true">
@@ -107,7 +107,7 @@
             <div class="section-head">
                 <div class="eyebrow mb-2">Layanan publik yang bisa diawasi</div>
                 <h2 class="section-title mb-2">Transparan, akuntabel, efisien</h2>
-                <p class="section-lead mb-0">Sub-Tema 1 Smart Governance &amp; Public Service · SDG 16.6 dan 16.7</p>
+                <p class="section-lead mb-0">Warga melapor, petugas menindaklanjuti, dan semua orang bisa memantau prosesnya.</p>
             </div>
             <div class="row g-3">
                 @foreach ([

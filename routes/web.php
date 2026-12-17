@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\PetugasReportController;
 use App\Http\Controllers\PetugasRewardController;
 use App\Http\Controllers\PetugasVolunteerController;
@@ -35,6 +36,13 @@ Route::get('/styleguide', function () {
 Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
 Route::post('/login', [AuthController::class, 'login']);
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+// Lupa password: kode OTP ke email, lalu buat password baru
+Route::get('/lupa-password', [PasswordResetController::class, 'create'])->name('password.request');
+Route::post('/lupa-password', [PasswordResetController::class, 'store'])->middleware('throttle:5,1')->name('password.email');
+Route::get('/lupa-password/kode', [PasswordResetController::class, 'edit'])->name('password.code');
+Route::post('/lupa-password/kode', [PasswordResetController::class, 'update'])->middleware('throttle:10,1')->name('password.update');
+Route::post('/lupa-password/kirim-ulang', [PasswordResetController::class, 'resend'])->middleware('throttle:5,1')->name('password.resend');
 
 // Registrasi warga + verifikasi email dengan kode OTP
 Route::get('/register', [RegistrationController::class, 'create'])->name('register');
@@ -76,6 +84,7 @@ Route::middleware(['auth', 'role:warga'])->group(function () {
     Route::get('/profil/foto', [ProfileController::class, 'photo'])->name('warga.profil.photo');
     Route::post('/profil/foto', [ProfileController::class, 'updatePhoto'])->middleware('throttle:10,1')->name('warga.profil.photo.update');
     Route::delete('/profil/foto', [ProfileController::class, 'destroyPhoto'])->name('warga.profil.photo.destroy');
+    Route::delete('/profil', [ProfileController::class, 'destroy'])->middleware('throttle:5,1')->name('warga.profil.destroy');
 });
 
 // Relawan: menilai laporan Menunggu dicek (PRD bagian 6)

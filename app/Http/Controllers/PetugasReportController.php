@@ -65,23 +65,12 @@ class PetugasReportController extends Controller
         ]);
     }
 
-    /** Sesi: tahap tertinggi yang sudah terbuka di Daftar laporan (1 sampai 4). Mulai dari 1 setiap kali masuk. */
-    private const STAGE_KEY = 'petugas_stage';
-
-    /** Sesi: satu laporan baru saja diselesaikan, kunci tahap direset saat petugas kembali ke Cek laporan. */
-    private const DONE_KEY = 'petugas_stage_done';
-
     public function index(Request $request): View
     {
-        $opensStageOne = in_array($request->query('status'), [null, '', 'menunggu'], true);
-        if ($opensStageOne && $request->session()->pull(self::DONE_KEY)) {
-            $request->session()->put(self::STAGE_KEY, 1);
-        }
-
+        // Keempat tahap selalu terbuka, petugas bebas pindah tahap kapan saja
         return view('petugas.laporan', [
             'unit' => config('demo.unit.name'),
             'reports' => $this->reports(),
-            'unlockedStage' => (int) $request->session()->get(self::STAGE_KEY, 1),
             'categories' => ReportAnalysisController::CATEGORIES,
         ]);
     }
@@ -154,17 +143,6 @@ class PetugasReportController extends Controller
             'process' => $this->startProcess($report, $officer),
             'complete' => $this->complete($request, $report, $officer),
         });
-
-        // Tahap di Daftar laporan terbuka berurutan: Valid membuka tahap 2, Mulai proses tahap 3, Kirim bukti tahap 4
-        $opens = ['verify' => 2, 'process' => 3, 'complete' => 4][$action] ?? null;
-        if ($opens !== null) {
-            $request->session()->put(self::STAGE_KEY, max($opens, (int) $request->session()->get(self::STAGE_KEY, 1)));
-        }
-        // Satu laporan selesai: tahap Selesai tetap bisa dilihat, tapi begitu kembali ke Cek laporan
-        // untuk tugas berikutnya, tahap 2 sampai 4 terkunci lagi
-        if ($action === 'complete') {
-            $request->session()->put(self::DONE_KEY, true);
-        }
 
         // Dari Ringkasan: tetap di Ringkasan dengan laporan yang sama tetap terpilih agar bisa langsung lanjut
         if ($request->input('from') === 'ringkasan') {

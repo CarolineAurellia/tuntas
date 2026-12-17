@@ -282,16 +282,24 @@
 
                             <div class="mb-3">
                                 <span class="form-label d-block">Foto bukti <span class="text-danger">*</span></span>
-                                <label for="proof" id="proofDrop" class="photo-drop proof-drop {{ $errors->has('proof') ? 'is-invalid-group' : '' }}">
+                                {{-- Dua pilihan seperti di halaman Lapor: kamera atau galeri. Foto diperkecil otomatis (public/js/proof-photo.js) --}}
+                                <div id="proofDrop" class="photo-drop proof-drop {{ $errors->has('proof') ? 'is-invalid-group' : '' }}">
                                     <span class="photo-drop-empty">
                                         <span class="icon-circle mb-1"><i class="ph ph-camera"></i></span>
                                         <span class="fw-semibold" style="color: var(--tn-ink);">Ambil atau pilih foto bukti sekarang</span>
-                                        <span class="text-caption text-secondary">JPG, PNG, atau WebP, maksimal 5 MB</span>
+                                        <span class="text-caption text-secondary mb-2">Dari kamera atau galeri HP. Foto besar diperkecil otomatis.</span>
+                                        <span class="d-flex flex-wrap justify-content-center gap-2">
+                                            <label for="proofCamera" class="btn btn-accent px-3 mb-0"><i class="ph-bold ph-camera"></i>Buka kamera</label>
+                                            <label for="proof" class="btn btn-outline-primary px-3 mb-0"><i class="ph-bold ph-images"></i>Pilih dari galeri</label>
+                                        </span>
                                     </span>
+                                    <span class="proof-busy d-none" id="proofBusy"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span>Menyiapkan foto...</span>
                                     <img id="proofPreview" alt="Pratinjau foto bukti" class="d-none">
-                                    <span class="photo-retake d-none" id="proofRetake"><i class="ph-bold ph-arrows-clockwise"></i>Ganti foto</span>
-                                </label>
-                                <input type="file" id="proof" name="proof" accept="image/jpeg,image/png,image/webp" capture="environment" class="visually-hidden" required data-msg="Foto bukti wajib dilampirkan sebelum menyelesaikan laporan.">
+                                    <label for="proof" class="photo-retake d-none mb-0" id="proofRetake"><i class="ph-bold ph-arrows-clockwise"></i>Ganti foto</label>
+                                </div>
+                                <input type="file" id="proofCamera" accept="image/*" capture="environment" class="visually-hidden" tabindex="-1">
+                                <input type="file" id="proof" name="proof" accept="image/*" class="visually-hidden" required data-msg="Foto bukti wajib dilampirkan sebelum menyelesaikan laporan.">
+                                <div class="field-error mt-1 d-none" id="proofError"><i class="ph-bold ph-warning-circle"></i><span></span></div>
                                 @error('proof')<div class="field-error mt-1"><i class="ph-bold ph-warning-circle"></i>{{ $message }}</div>@enderror
                             </div>
 
@@ -381,6 +389,7 @@
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="{{ asset('js/tuntas-map.js') }}?v={{ filemtime(public_path('js/tuntas-map.js')) }}"></script>
     <script src="{{ asset('js/form-validation.js') }}?v={{ filemtime(public_path('js/form-validation.js')) }}"></script>
+    <script src="{{ asset('js/proof-photo.js') }}?v={{ filemtime(public_path('js/proof-photo.js')) }}"></script>
     <script>
         TuntasMap.create('reportMap', @json($mapOptions));
 
@@ -449,15 +458,39 @@
                 submitLabel.textContent = ready ? 'Kirim bukti & tandai selesai' : 'Lengkapi bukti terlebih dahulu';
             }
 
-            input.addEventListener('change', function () {
-                const file = input.files[0];
-                if (file) {
-                    preview.src = URL.createObjectURL(file);
-                    preview.classList.remove('d-none');
-                    retake.classList.remove('d-none');
-                    drop.classList.add('has-photo');
-                }
-                syncChecklist();
+            const busyNote = document.getElementById('proofBusy');
+            const errorNote = document.getElementById('proofError');
+
+            // Foto bukti dari kamera atau galeri: diperkecil dulu, lalu pratinjau
+            TuntasProof.attach({
+                input: input,
+                camera: document.getElementById('proofCamera'),
+                onChange: function (file) {
+                    if (preview.src) {
+                        URL.revokeObjectURL(preview.src);
+                    }
+                    if (file) {
+                        preview.src = URL.createObjectURL(file);
+                    } else {
+                        preview.removeAttribute('src');
+                    }
+                    preview.classList.toggle('d-none', !file);
+                    retake.classList.toggle('d-none', !file);
+                    drop.classList.toggle('has-photo', !!file);
+                    if (file) {
+                        drop.classList.remove('is-invalid-group');
+                    }
+                    syncChecklist();
+                },
+                onBusy: function (busy) {
+                    busyNote.classList.toggle('d-none', !busy);
+                    drop.classList.toggle('is-busy', busy);
+                    submitBtn.disabled = busy;
+                },
+                onError: function (message) {
+                    errorNote.classList.toggle('d-none', !message);
+                    errorNote.querySelector('span').textContent = message;
+                },
             });
 
             form.querySelectorAll('input[name="completion_type"]').forEach(function (radio) {

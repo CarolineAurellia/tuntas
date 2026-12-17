@@ -76,6 +76,15 @@ class User extends Authenticatable
     }
 
     /**
+     * Akun demo untuk juri (email @tuntas.test dari seeder): password-nya tidak bisa direset dan
+     * akunnya tidak bisa dihapus, supaya demo tetap bisa dicoba siapa saja.
+     */
+    public function isDemoAccount(): bool
+    {
+        return str_ends_with(strtolower($this->email), '@tuntas.test');
+    }
+
+    /**
      * Cek apakah pengguna adalah warga.
      */
     public function isWarga(): bool

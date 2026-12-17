@@ -6,7 +6,7 @@
         <header class="page-head mb-3 mb-lg-4">
             <a href="{{ route('warga.beranda') }}" class="small fw-semibold text-decoration-none d-inline-flex align-items-center gap-1 mb-2"><i class="ph-bold ph-arrow-left"></i>Beranda</a>
             <h1 class="page-title mb-1">Bantu dukung</h1>
-            <p class="text-secondary mb-0">Semua laporan yang sudah diverifikasi petugas. Laporan yang belum ditangani bisa Anda dukung agar lebih cepat ditangani.</p>
+            <p class="text-secondary mb-0">Semua laporan yang sudah diverifikasi petugas, ditambah laporan Anda yang baru dikirim. Laporan yang belum ditangani bisa Anda dukung agar lebih cepat ditangani.</p>
         </header>
 
         <nav class="status-tabs mb-3 mb-lg-4" aria-label="Bagian halaman bantu dukung">
@@ -98,11 +98,13 @@
             <div>
                 <label for="urut" class="form-label small mb-1">Urutkan</label>
                 <select id="urut" name="urut" class="form-select" onchange="this.form.submit()">
+                    <option value="terbaru" @selected($sort === 'terbaru')>Terbaru</option>
+                    <option value="terlama" @selected($sort === 'terlama')>Terlama</option>
                     <option value="terdekat" @selected($sort === 'terdekat')>Terdekat dari saya</option>
                     <option value="dukungan" @selected($sort === 'dukungan')>Dukungan terbanyak</option>
                 </select>
             </div>
-            @if ($category || $district || $sort !== 'terdekat')
+            @if ($category || $district || $sort !== 'terbaru')
                 <a href="{{ route('warga.dukung') }}" class="btn btn-link fw-semibold align-self-end px-0">Atur ulang</a>
             @endif
             <noscript><button type="submit" class="btn btn-primary align-self-end">Terapkan</button></noscript>
@@ -136,7 +138,7 @@
                                 </div>
                                 <h2 class="report-row-title mb-0">{{ $item['category'] }}</h2>
                                 <div class="small text-secondary text-truncate"><i class="ph ph-map-pin"></i> {{ $item['address'] }}</div>
-                                <div class="text-caption text-secondary text-truncate"><i class="ph ph-navigation-arrow"></i> {{ $item['distance'] }} dari Anda · {{ $item['landmark'] }}</div>
+                                <div class="text-caption text-secondary text-truncate"><i class="ph ph-clock"></i> {{ $item['time'] }} · <i class="ph ph-navigation-arrow"></i> {{ $item['distance'] }} dari Anda · {{ $item['landmark'] }}</div>
                             </div>
                             <div class="support-card-actions">
                                 <a href="{{ route('warga.laporan.show', $item['code']) }}" class="btn btn-outline-primary">

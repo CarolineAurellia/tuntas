@@ -38,16 +38,10 @@
         'semua' => 'Semua laporan',
     ];
     $dates = ['' => 'Semua tanggal', 'hari_ini' => 'Hari ini', '7_hari' => '7 hari terakhir', 'bulan_ini' => 'Bulan ini'];
-    $sorts = ['terbaru' => 'Terbaru', 'dukungan' => 'Dukungan terbanyak'];
+    // Terlama: laporan paling lama menunggu di atas, supaya tidak ada laporan yang tenggelam
+    $sorts = ['terbaru' => 'Terbaru', 'terlama' => 'Terlama', 'dukungan' => 'Dukungan terbanyak'];
 
     $status = array_key_exists((string) request('status'), $tabs) ? (string) request('status') : 'menunggu';
-    // Tahap terbuka berurutan setelah aksi di tahap sebelumnya ($unlockedStage dari PetugasReportController::index)
-    $stageNo = array_flip(array_keys($steps));
-    $isLocked = fn (string $key): bool => isset($stageNo[$key]) && $stageNo[$key] + 1 > $unlockedStage;
-    $lockedRequest = $isLocked($status);
-    if ($lockedRequest) {
-        $status = 'menunggu';
-    }
     $category = array_key_exists(request('kategori'), $categories) ? request('kategori') : '';
     $villages = array_values(array_unique(array_column($reports, 'kelurahan')));
     sort($villages);
@@ -73,11 +67,13 @@
     $counts['semua'] = count($filtered);
     $shown = $status === 'semua' ? $filtered : array_values(array_filter($filtered, fn (array $r): bool => $r['status'] === $status));
 
-    usort($shown, fn (array $a, array $b): int => $sort === 'dukungan'
-        ? [$b['supports'], $b['reported_at']] <=> [$a['supports'], $a['reported_at']]
-        : ($status === 'tuntas'
+    usort($shown, fn (array $a, array $b): int => match (true) {
+        $sort === 'dukungan' => [$b['supports'], $b['reported_at']] <=> [$a['supports'], $a['reported_at']],
+        $sort === 'terlama' => $a['reported_at'] <=> $b['reported_at'],
+        default => ($status === 'tuntas'
             ? [$b['completed_at'], $b['reported_at']] <=> [$a['completed_at'], $a['reported_at']]   // baru selesai di atas
-            : $b['reported_at'] <=> $a['reported_at']));
+            : $b['reported_at'] <=> $a['reported_at']),
+    });
 
     $hasFilter = $category !== '' || $village !== '' || $date !== '' || $search !== '';
     $query = fn (array $change): array => array_filter(array_merge([
@@ -113,29 +109,11 @@
             </div>
         @enderror
 
-        @if ($lockedRequest)
-            <div class="alert rounded-4 d-flex align-items-center gap-2 border-0 chip-waiting fw-semibold" role="status">
-                <i class="ph-bold ph-lock-simple"></i>Tahap itu masih terkunci. Selesaikan tahap sebelumnya dulu.
-            </div>
-        @endif
-
         {{-- 4 Langkah Penanganan Laporan (Warna interaktif sesuai status) --}}
         <nav class="flow-tabs flow-tabs-4 mb-2" aria-label="Langkah penanganan laporan">
             @foreach ($steps as $key => $step)
                 @if (! $loop->first)
                     <i class="ph-bold ph-caret-right flow-tabs-arrow" aria-hidden="true"></i>
-                @endif
-                @if ($isLocked($key))
-                    {{-- Terkunci: terbuka setelah aksi di tahap sebelumnya --}}
-                    <span class="flow-tab flow-tab-{{ $key }} is-locked" aria-disabled="true" title="Terbuka setelah {{ ['diverifikasi' => 'menekan Valid', 'diproses' => 'menekan Mulai proses', 'tuntas' => 'mengirim bukti & selesai'][$key] }}">
-                        <span class="flow-tab-num"><i class="ph-bold ph-lock-simple"></i></span>
-                        <span class="flex-grow-1 min-w-0">
-                            <span class="flow-tab-step">Tahap {{ $loop->iteration }} · terkunci</span>
-                            <span class="flow-tab-title">{{ $step['title'] }}</span>
-                            <span class="flow-tab-hint">Terbuka setelah {{ ['diverifikasi' => 'menekan Valid', 'diproses' => 'menekan Mulai proses', 'tuntas' => 'kirim bukti & selesai'][$key] }}</span>
-                        </span>
-                    </span>
-                    @continue
                 @endif
                 <a href="{{ route('petugas.laporan', $query(['status' => $key === 'menunggu' ? null : $key])) }}"
                    class="flow-tab flow-tab-{{ $key }} {{ $status === $key ? 'is-active' : '' }}"
@@ -354,16 +332,24 @@
 
                     <div class="mb-3">
                         <span class="form-label d-block">Foto bukti <span class="text-danger">*</span></span>
-                        <label for="q_proof" id="q_proofDrop" class="photo-drop proof-drop {{ $errors->has('proof') ? 'is-invalid-group' : '' }}">
+                        {{-- Dua pilihan seperti di halaman Lapor: kamera atau galeri. Foto diperkecil otomatis (public/js/proof-photo.js) --}}
+                        <div id="q_proofDrop" class="photo-drop proof-drop {{ $errors->has('proof') ? 'is-invalid-group' : '' }}">
                             <span class="photo-drop-empty">
                                 <span class="icon-circle mb-1"><i class="ph ph-camera"></i></span>
                                 <span class="fw-semibold" style="color: var(--tn-ink);">Ambil atau pilih foto bukti sekarang</span>
-                                <span class="text-caption text-secondary">JPG, PNG, atau WebP, maksimal 5 MB</span>
+                                <span class="text-caption text-secondary mb-2">Dari kamera atau galeri HP. Foto besar diperkecil otomatis.</span>
+                                <span class="d-flex flex-wrap justify-content-center gap-2">
+                                    <label for="q_proofCamera" class="btn btn-accent px-3 mb-0"><i class="ph-bold ph-camera"></i>Buka kamera</label>
+                                    <label for="q_proof" class="btn btn-outline-primary px-3 mb-0"><i class="ph-bold ph-images"></i>Pilih dari galeri</label>
+                                </span>
                             </span>
+                            <span class="proof-busy d-none" id="q_proofBusy"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span>Menyiapkan foto...</span>
                             <img id="q_proofPreview" alt="Pratinjau foto bukti" class="d-none">
-                            <span class="photo-retake d-none" id="q_proofRetake"><i class="ph-bold ph-arrows-clockwise"></i>Ganti foto</span>
-                        </label>
-                        <input type="file" id="q_proof" name="proof" accept="image/jpeg,image/png,image/webp" capture="environment" class="visually-hidden" required data-msg="Foto bukti wajib dilampirkan sebelum menyelesaikan laporan.">
+                            <label for="q_proof" class="photo-retake d-none mb-0" id="q_proofRetake"><i class="ph-bold ph-arrows-clockwise"></i>Ganti foto</label>
+                        </div>
+                        <input type="file" id="q_proofCamera" accept="image/*" capture="environment" class="visually-hidden" tabindex="-1">
+                        <input type="file" id="q_proof" name="proof" accept="image/*" class="visually-hidden" required data-msg="Foto bukti wajib dilampirkan sebelum menyelesaikan laporan.">
+                        <div class="field-error mt-1 d-none" id="q_proofError"><i class="ph-bold ph-warning-circle"></i><span></span></div>
                         @error('proof')<div class="field-error mt-1"><i class="ph-bold ph-warning-circle"></i>{{ $message }}</div>@enderror
                     </div>
 
@@ -405,9 +391,12 @@
 
 @push('scripts')
     <script src="{{ asset('js/form-validation.js') }}?v={{ filemtime(public_path('js/form-validation.js')) }}"></script>
+    <script src="{{ asset('js/proof-photo.js') }}?v={{ filemtime(public_path('js/proof-photo.js')) }}"></script>
     <script>
         (function () {
             const proofInput = document.getElementById('q_proof');
+            const proofBusy = document.getElementById('q_proofBusy');
+            const proofError = document.getElementById('q_proofError');
             const proofDrop = document.getElementById('q_proofDrop');
             const proofPreview = document.getElementById('q_proofPreview');
             const proofRetake = document.getElementById('q_proofRetake');
@@ -460,11 +449,7 @@
                     if (id === 'completeModal') {
                         form.reset();
                         form.querySelector('input[name="code"]').value = code;
-                        proofPreview.classList.add('d-none');
-                        proofPreview.removeAttribute('src');
-                        proofRetake.classList.add('d-none');
-                        proofDrop.classList.remove('has-photo');
-                        syncCompleteChecklist();
+                        proof.reset();
                     }
                 });
             });
@@ -482,16 +467,36 @@
             rejectForm.querySelectorAll('input[name="reason"]').forEach(function (r) { r.addEventListener('change', syncReason); });
             syncReason();
 
-            // Pratinjau foto bukti & sinkronisasi checklist
-            proofInput.addEventListener('change', function () {
-                const file = proofInput.files[0];
-                if (file) {
-                    proofPreview.src = URL.createObjectURL(file);
-                    proofPreview.classList.remove('d-none');
-                    proofRetake.classList.remove('d-none');
-                    proofDrop.classList.add('has-photo');
-                }
-                syncCompleteChecklist();
+            // Foto bukti dari kamera atau galeri: diperkecil dulu, lalu pratinjau & sinkronisasi checklist
+            const proof = TuntasProof.attach({
+                input: proofInput,
+                camera: document.getElementById('q_proofCamera'),
+                onChange: function (file) {
+                    if (proofPreview.src) {
+                        URL.revokeObjectURL(proofPreview.src);
+                    }
+                    if (file) {
+                        proofPreview.src = URL.createObjectURL(file);
+                    } else {
+                        proofPreview.removeAttribute('src');
+                    }
+                    proofPreview.classList.toggle('d-none', !file);
+                    proofRetake.classList.toggle('d-none', !file);
+                    proofDrop.classList.toggle('has-photo', !!file);
+                    if (file) {
+                        proofDrop.classList.remove('is-invalid-group');
+                    }
+                    syncCompleteChecklist();
+                },
+                onBusy: function (busy) {
+                    proofBusy.classList.toggle('d-none', !busy);
+                    proofDrop.classList.toggle('is-busy', busy);
+                    completeSubmit.disabled = busy;
+                },
+                onError: function (message) {
+                    proofError.classList.toggle('d-none', !message);
+                    proofError.querySelector('span').textContent = message;
+                },
             });
             completeForm.querySelectorAll('input[name="completion_type"]').forEach(function (radio) {
                 radio.addEventListener('change', syncCompleteChecklist);
